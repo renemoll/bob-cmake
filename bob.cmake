@@ -25,7 +25,7 @@ option(BOB_VERBOSE "Enable verbose output" On)
 # Prints the debug `<MESSAGE>` if BOB_VERBOSE is enabled.
 #
 function(bob_debug)
-	if (BOB_VERBOSE)
+	if(BOB_VERBOSE)
 		message(STATUS "[BOB] Debug: ${ARGN}")
 	endif()
 endfunction()
@@ -98,6 +98,30 @@ include(bob_sanitizers)
 include(bob_clang_tidy)
 include(bob_cppcheck)
 include(bob_coverage)
+
+#
+# Generate headers
+#
+
+if(NOT BOB_USER_VERSION_HEADER)
+	set(BOB_USER_VERSION_HEADER "${CMAKE_CURRENT_LIST_DIR}/templates/version.hpp.in")
+endif()
+bob_info("generating version header from template: ${BOB_USER_VERSION_HEADER}")
+configure_file(${BOB_USER_VERSION_HEADER} include/${PROJECT_NAME}/bob_version.hpp ESCAPE_QUOTES)
+
+if(NOT BOB_USER_CONFIG_HEADER)
+	set(BOB_USER_CONFIG_HEADER "${CMAKE_CURRENT_LIST_DIR}/templates/config_options.hpp.in")
+endif()
+bob_info("generating config header from template: ${BOB_USER_CONFIG_HEADER}")
+configure_file(${BOB_USER_CONFIG_HEADER} include/${PROJECT_NAME}/bob_config_options.hpp)
+
+# Add target for generated headers
+add_library(bob_generated_headers INTERFACE)
+add_library(bob::headers ALIAS bob_generated_headers)
+target_include_directories(bob_generated_headers
+	INTERFACE
+		${CMAKE_CURRENT_BINARY_DIR}/include
+)
 
 #
 # _check_keyword_values(<KEYWORDS> <ARGS>)
@@ -220,23 +244,9 @@ function(bob_configure_target TARGET)
 			ENABLE_THREAD_SANITIZER ${arg_ENABLE_THREAD_SANITIZER}
 		)
 	endif()
+
+	target_link_libraries(${TARGET}
+		PRIVATE
+			$<BUILD_INTERFACE:bob::headers>
+	)
 endfunction()
-
-#
-# Generate headers
-#
-
-if(NOT BOB_USER_VERSION_HEADER)
-	set(BOB_USER_VERSION_HEADER "${CMAKE_CURRENT_LIST_DIR}/templates/version.hpp.in")
-endif()
-bob_info("generating version header from template: ${BOB_USER_VERSION_HEADER}")
-configure_file(${BOB_USER_VERSION_HEADER} include/libecl/version.hpp ESCAPE_QUOTES)
-
-if(NOT BOB_USER_CONFIG_HEADER)
-	set(BOB_USER_CONFIG_HEADER "${CMAKE_CURRENT_LIST_DIR}/templates/config_options.hpp.in")
-endif()
-bob_info("generating config header from template: ${BOB_USER_CONFIG_HEADER}")
-configure_file(${BOB_USER_CONFIG_HEADER} include/libecl/config_options.hpp)
-
-# Add include for generated headers
-include_directories(${CMAKE_CURRENT_BINARY_DIR}/include)
