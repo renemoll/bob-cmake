@@ -51,7 +51,7 @@ endfunction()
 #
 # Ensure an out of source build folder.
 #
-function(ensure_out_of_source_build)
+function(_ensure_out_of_source_build)
 	get_filename_component(srcdir "${CMAKE_SOURCE_DIR}" REALPATH)
 	get_filename_component(bindir "${CMAKE_BINARY_DIR}" REALPATH)
 
@@ -59,7 +59,7 @@ function(ensure_out_of_source_build)
 		bob_error("in-source build detected.")
 	endif()
 endfunction()
-ensure_out_of_source_build()
+_ensure_out_of_source_build()
 
 #
 # Generate compile_commands.json for Clang based tools.
@@ -100,7 +100,37 @@ include(bob_cppcheck)
 include(bob_coverage)
 
 #
-# _bob_resolve_overrides(<PREFIX> <KEYWORDS>)
+# _check_keyword_values(<KEYWORDS> <ARGS>)
+#
+# Ensures each one-value keyword in `<ARGS>` is followed by a value. A keyword
+# without a value would otherwise silently fall back to its default.
+#
+# Args:
+#   KEYWORDS: The one-value keywords.
+#   ARGS: The raw arguments.
+#
+function(_check_keyword_values KEYWORDS ARGS)
+	set(index 0)
+	list(LENGTH ARGS arg_count)
+	while(index LESS arg_count)
+		list(GET ARGS ${index} argument)
+		math(EXPR index_next "${index} + 1")
+		if(argument IN_LIST KEYWORDS)
+			if(index_next EQUAL arg_count)
+				bob_error("option `${argument}` was given without a value (e.g. `${argument} ON`).")
+			endif()
+
+			list(GET ARGS ${index_next} next)
+			if(next IN_LIST KEYWORDS)
+				bob_error("option `${argument}` was given without a value (e.g. `${argument} ON`).")
+			endif()
+		endif()
+		set(index ${index_next})
+	endwhile()
+endfunction()
+
+#
+# _resolve_overrides(<PREFIX> <KEYWORDS>)
 #
 # For each parsed `<KEYWORD>` not set by the caller, fall back to the
 # corresponding cache variable `BOB_<KEYWORD without ENABLE_ prefix>`
@@ -110,7 +140,7 @@ include(bob_coverage)
 #   PREFIX: Prefix of the parsed variables (e.g. `arg_`).
 #   KEYWORDS: List of one-value keywords as parsed by `cmake_parse_arguments`.
 #
-function(_bob_resolve_overrides PREFIX KEYWORDS)
+function(_resolve_overrides PREFIX KEYWORDS)
 	foreach(KEYWORD IN LISTS KEYWORDS)
 		string(REGEX REPLACE "^ENABLE_" "" option_name "${KEYWORD}")
 		if(NOT DEFINED ${PREFIX}${KEYWORD})
@@ -132,12 +162,13 @@ endfunction()
 #
 # Configure the given `<TARGET>` with the specified options.
 # Each option falls back to its `BOB_<KEYWORD>` cache variable when omitted.
+# Unknown options and options without a value are rejected.
 #
 # Args:
 #   TARGET: The target to configure.
 #   ENABLE_STRICT_WARNINGS: Enable strict compiler warnings for this target.
-#   ENABLE_CLANG_TIDY: Enable `clang-tidy` for this target (if `BOB_CLANG_TIDY` is enabled).
-#   ENABLE_CPPCHECK: Enable `cppcheck` for this target (if `BOB_CPPCHECK` is enabled).
+#   ENABLE_CLANG_TIDY: Enable `clang-tidy` for this target.
+#   ENABLE_CPPCHECK: Enable `cppcheck` for this target.
 #   ENABLE_ADDRESS_SANITIZER: Enable the address sanitizer for this target.
 #   ENABLE_LEAK_SANITIZER: Enable the leak sanitizer for this target.
 #   ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER: Enable the undefined behaviour sanitizer for this target.
@@ -159,7 +190,11 @@ function(bob_configure_target TARGET)
 	cmake_parse_arguments(PARSE_ARGV 1 arg
 		"" "${parse_one_value_options}" ""
 	)
-	_bob_resolve_overrides(arg_ "${parse_one_value_options}")
+	if(arg_UNPARSED_ARGUMENTS)
+		bob_error("unknown option(s) for `bob_configure_target`: ${arg_UNPARSED_ARGUMENTS}.")
+	endif()
+	_check_keyword_values("${parse_one_value_options}" "${ARGN}")
+	_resolve_overrides(arg_ "${parse_one_value_options}")
 
 	bob_debug("ENABLE_STRICT_WARNINGS: ${arg_ENABLE_STRICT_WARNINGS}")
 	if(arg_ENABLE_STRICT_WARNINGS)
