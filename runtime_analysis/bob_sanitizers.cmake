@@ -10,17 +10,20 @@
 #
 # Options
 #
+# Sanitizers are enabled by default for native builds and disabled when cross
+# compiling. Each sanitizer can be toggled via its own `BOB_*_SANITIZER`
+# cache option.
+#
 
 if(CMAKE_CROSSCOMPILING)
-	set(BOB_DEFAULT_SANITIZER_VALUE Off)
+	set(DEFAULT_SANITIZER_VALUE Off)
 else()
-	set(BOB_DEFAULT_SANITIZER_VALUE On)
+	set(DEFAULT_SANITIZER_VALUE On)
 endif()
-option(BOB_DEFAULT_SANITIZER "Enable sanitizers" ${BOB_DEFAULT_SANITIZER_VALUE})
 
-option(BOB_ADDRESS_SANITIZER   				"Enable address sanitizer" ${BOB_DEFAULT_SANITIZER})
-option(BOB_LEAK_SANITIZER  			    	"Enable leak sanitizer" ${BOB_DEFAULT_SANITIZER})
-option(BOB_UNDEFINED_BEHAVIOUR_SANITIZER	"Enable undefined behaviour sanitizer" ${BOB_DEFAULT_SANITIZER})
+option(BOB_ADDRESS_SANITIZER   				"Enable address sanitizer" ${DEFAULT_SANITIZER_VALUE})
+option(BOB_LEAK_SANITIZER  			    	"Enable leak sanitizer" ${DEFAULT_SANITIZER_VALUE})
+option(BOB_UNDEFINED_BEHAVIOUR_SANITIZER	"Enable undefined behaviour sanitizer" ${DEFAULT_SANITIZER_VALUE})
 # option(BOB_MEMORY_SANITIZER    "Enable memory sanitizer" Off)
 option(BOB_THREAD_SANITIZER    				"Enable thread sanitizer" Off)
 
@@ -103,13 +106,13 @@ function(bob_configure_sanitizers TARGET)
 		)
 	endif()
 
-	string(JOIN "," SANITIZERS_FLAG ${sanitizers})
+	string(JOIN "," sanitizers_flags ${sanitizers})
 	target_compile_options(${TARGET}
 		PRIVATE
-			-fsanitize=${SANITIZERS_FLAG}
+			-fsanitize=${sanitizers_flags}
 	)
 	target_link_options(${TARGET}
 		PRIVATE
-			-fsanitize=${SANITIZERS_FLAG}
+			-fsanitize=${sanitizers_flags}
 	)
 endfunction()
