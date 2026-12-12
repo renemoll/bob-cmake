@@ -54,6 +54,10 @@ option(BOB_THREAD_SANITIZER    				"Enable thread sanitizer" Off)
 #   (inc external dependencies such as libc++) to be compiled with it.
 #
 function(bob_configure_sanitizers TARGET)
+	if(BOB_COMPILER_MSVC)
+		bob_error("sanitizers are not supported for the MSVC compiler.")
+	endif()
+
 	set(parse_one_value_options
 		ENABLE_ADDRESS_SANITIZER
 		ENABLE_LEAK_SANITIZER
@@ -87,14 +91,15 @@ function(bob_configure_sanitizers TARGET)
 	endif()
 
 	#
-	# Update compiler options, unless code coverage is enabled.
+	# Update compiler options for this target, unless code coverage is enabled.
 	# Code coverage has its own set of compiler options.
 	#
 	if(NOT BOB_COVERAGE)
-		add_compile_options(
-			-O1						# Recommended for "reasonable performance"
-			-fno-omit-frame-pointer # For better stack traces
-			-g						# For file names and line numbers
+		target_compile_options(${TARGET}
+			PRIVATE
+				-O1						# Recommended for "reasonable performance"
+				-fno-omit-frame-pointer	# For better stack traces
+				-g						# For file names and line numbers
 		)
 	endif()
 
