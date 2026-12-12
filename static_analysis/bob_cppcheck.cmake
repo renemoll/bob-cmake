@@ -3,7 +3,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
-# SPDX-FileCopyrightText: 2025 René Moll
+# SPDX-FileCopyrightText: 2025-2026 René Moll
 # SPDX-License-Identifier: MPL-2.0
 #
 
@@ -36,17 +36,42 @@ function(bob_configure_cppcheck TARGET)
 			"--force"
 			"--library=gnu"
 			"--language=c++"
-			"-i${PROJECT_SOURCE_DIR}/build"
+			"-i${CMAKE_BINARY_DIR}"
 			"--inline-suppr"
-			"--suppressions-list=${PROJECT_SOURCE_DIR}/.cppcheck_suppressions"
-		)
-		set_target_properties(${TARGET}
-			PROPERTIES
-				C_CPPCHECK "${CPPCHECK_EXE};--std=c11;${options}"
-				CXX_CPPCHECK "${CPPCHECK_EXE};--std=c++20;${options}"
 		)
 
-		# TODO: specify --std?
+		#
+		# Suppressions are optional.
+		#
+
+		if(EXISTS "${PROJECT_SOURCE_DIR}/.cppcheck_suppressions")
+			list(APPEND options
+				"--suppressions-list=${PROJECT_SOURCE_DIR}/.cppcheck_suppressions"
+			)
+		endif()
+
+		#
+		# Use the language standards as configured for the project.
+		#
+
+		set(c_args "")
+		if(CMAKE_C_STANDARD)
+			list(APPEND c_args "--std=c${CMAKE_C_STANDARD}")
+		endif()
+		list(APPEND c_args ${options})
+
+		set(cxx_args "")
+		if(CMAKE_CXX_STANDARD)
+			list(APPEND cxx_args "--std=c++${CMAKE_CXX_STANDARD}")
+		endif()
+		list(APPEND cxx_args ${options})
+
+		set_target_properties(${TARGET}
+			PROPERTIES
+				C_CPPCHECK "${CPPCHECK_EXE};${c_args}"
+				CXX_CPPCHECK "${CPPCHECK_EXE};${cxx_args}"
+		)
+
 		# add_custom_target(${TARGET}_cppcheck
 		# 	COMMAND ${CPPCHECK_EXE} ${CPPCHECK_OPTIONS} $<TARGET_PROPERTY:${TARGET},SOURCES>
 		# 	WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
