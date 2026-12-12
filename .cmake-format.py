@@ -149,7 +149,7 @@ with section("lint"):
   # scope
   local_var_pattern = '[a-z][a-z0-9_]+'
 
-  # regular expression pattern describing valid names for privatedirectory
+  # regular expression pattern describing valid names for private directory
   # variables
   private_var_pattern = '_[0-9a-z_]+'
 
@@ -159,7 +159,7 @@ with section("lint"):
 
   # regular expression pattern describing valid names for function/macro
   # arguments and loop variables.
-  argument_var_pattern = '[a-z][a-z0-9_]+'
+  argument_var_pattern = '[A-Z][A-Z0-9_]+'
 
   # regular expression pattern describing valid names for keywords used in
   # functions or macros

@@ -18,13 +18,11 @@
 #   LINKER_SCRIPTS: List of linker scripts to use when linking the target.
 #
 function(bob_firmware_image TARGET)
-	set(PARSE_OPTIONS)
-	set(PARSE_ONE_VALUE_OPTIONS)
-	set(PARSE_MULTI_VALUE_OPTIONS
+	set(parse_multi_value_options
 		LINKER_SCRIPTS
 	)
 	cmake_parse_arguments(PARSE_ARGV 1 arg
-		"${PARSE_OPTIONS}" "${PARSE_ONE_VALUE_OPTIONS}" "${PARSE_MULTI_VALUE_OPTIONS}"
+		"" "" "${parse_multi_value_options}"
 	)
 
 	target_link_options(${TARGET}
@@ -33,10 +31,10 @@ function(bob_firmware_image TARGET)
 			LINKER:-Map=$<TARGET_FILE:${TARGET}>.map
 	)
 
-	foreach(ldfile ${arg_LINKER_SCRIPTS})
-		target_link_options(${TARGET} 
+	foreach(LDFILE ${arg_LINKER_SCRIPTS})
+		target_link_options(${TARGET}
 			PRIVATE
-				-T${ldfile}
+				-T${LDFILE}
 		)
 	endforeach()
 
@@ -48,17 +46,17 @@ function(bob_firmware_image TARGET)
 	)
 
 	add_custom_command(
-		TARGET 
+		TARGET
 			${TARGET}
 		POST_BUILD
-		COMMAND 
+		COMMAND
 			${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${TARGET}>
 			${CMAKE_CURRENT_BINARY_DIR}/$<TARGET_NAME:${TARGET}>.hex
 		COMMENT "Generating Intel HEX firmware image for ${TARGET}"
 	)
 
 	add_custom_command(
-		TARGET 
+		TARGET
 			${TARGET}
 		POST_BUILD
 		COMMAND
@@ -68,7 +66,7 @@ function(bob_firmware_image TARGET)
 	)
 
 	add_custom_command(
-		TARGET 
+		TARGET
 			${TARGET}
 		POST_BUILD
 		COMMAND
@@ -76,12 +74,12 @@ function(bob_firmware_image TARGET)
 			> ${CMAKE_CURRENT_BINARY_DIR}/$<TARGET_NAME:${TARGET}>.bsz
 		COMMENT "Generating size report (Berkeley format) for ${TARGET}"
 	)
-	
+
 	add_custom_command(
-		TARGET 
+		TARGET
 			${TARGET}
 		POST_BUILD
-		COMMAND 
+		COMMAND
 			${TOOLCHAIN_SIZE} --format=sysv -x $<TARGET_FILE:${TARGET}>
 			>${CMAKE_CURRENT_BINARY_DIR}/$<TARGET_NAME:${TARGET}>.ssz
 		COMMENT "Generating size report (System V format) for ${TARGET}"

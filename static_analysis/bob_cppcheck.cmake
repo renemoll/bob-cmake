@@ -31,7 +31,7 @@ function(bob_configure_cppcheck TARGET)
 
 		bob_info("enabling `cppcheck` for '${TARGET}'.")
 
-		set(CPPCHECK_OPTIONS
+		set(options
 			"--enable=all"
 			"--force"
 			"--library=gnu"
@@ -42,8 +42,8 @@ function(bob_configure_cppcheck TARGET)
 		)
 		set_target_properties(${TARGET}
 			PROPERTIES
-				C_CPPCHECK "${CPPCHECK_EXE};--std=c11;${CPPCHECK_OPTIONS}"
-				CXX_CPPCHECK "${CPPCHECK_EXE};--std=c++20;${CPPCHECK_OPTIONS}"
+				C_CPPCHECK "${CPPCHECK_EXE};--std=c11;${options}"
+				CXX_CPPCHECK "${CPPCHECK_EXE};--std=c++20;${options}"
 		)
 
 		# TODO: specify --std?

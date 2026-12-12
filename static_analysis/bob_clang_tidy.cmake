@@ -36,25 +36,25 @@ function(bob_configure_clang_tidy TARGET)
 
 		bob_info("enabling `clang-tidy` for '${TARGET}'.")
 
-		set(CLANG_TIDY_OPTIONS
+		set(options
 			"--config-file=${PROJECT_SOURCE_DIR}/.clang-tidy"
 		)
 
 		if (CMAKE_CROSSCOMPILING)
-			list(APPEND CLANG_TIDY_OPTIONS
+			list(APPEND options
 				"--extra-arg-before=--target=arm-none-eabi"
 				"--extra-arg=--sysroot=${CMAKE_SYSROOT}"
 				"--extra-arg=-stdlib=libstdc++"
-				"--extra-arg=-isystem${armgcc_include_dir}"
-				"--extra-arg=-isystem${armgcc_multilib_include_dir}"
+				"--extra-arg=-isystem${ARMGCC_INCLUDE_DIR}"
+				"--extra-arg=-isystem${ARMGCC_MULTILIB_INCLUDE_DIR}"
 			)
 		endif()
 
 		# TODO: clang-tidy replaces the compiler, so this method does not work for header only targets...
 		set_target_properties(${TARGET}
 			PROPERTIES
-				C_CLANG_TIDY "${CLANG_TIDY_EXE};${CLANG_TIDY_OPTIONS}"
-				CXX_CLANG_TIDY "${CLANG_TIDY_EXE};${CLANG_TIDY_OPTIONS}"
+				C_CLANG_TIDY "${CLANG_TIDY_EXE};${options}"
+				CXX_CLANG_TIDY "${CLANG_TIDY_EXE};${options}"
 		)
 
 		# add_custom_target(${TARGET}_clang_tidy

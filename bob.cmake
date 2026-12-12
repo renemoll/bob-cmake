@@ -111,12 +111,12 @@ include(bob_coverage)
 #   KEYWORDS: List of one-value keywords as parsed by `cmake_parse_arguments`.
 #
 function(_bob_resolve_overrides PREFIX KEYWORDS)
-	foreach(keyword IN LISTS KEYWORDS)
-		string(REGEX REPLACE "^ENABLE_" "" option_name "${keyword}")
-		if(NOT DEFINED ${PREFIX}${keyword})
-			set(${PREFIX}${keyword} "${BOB_${option_name}}")
+	foreach(KEYWORD IN LISTS KEYWORDS)
+		string(REGEX REPLACE "^ENABLE_" "" option_name "${KEYWORD}")
+		if(NOT DEFINED ${PREFIX}${KEYWORD})
+			set(${PREFIX}${KEYWORD} "${BOB_${option_name}}")
 		endif()
-		set(${PREFIX}${keyword} "${${PREFIX}${keyword}}" PARENT_SCOPE)
+		set(${PREFIX}${KEYWORD} "${${PREFIX}${KEYWORD}}" PARENT_SCOPE)
 	endforeach()
 endfunction()
 
@@ -144,7 +144,7 @@ endfunction()
 #   ENABLE_THREAD_SANITIZER: Enable the thread sanitizer for this target.
 #
 function(bob_configure_target TARGET)
-	set(PARSE_ONE_VALUE_OPTIONS
+	set(parse_one_value_options
 		# Compiler options
 		ENABLE_STRICT_WARNINGS
 		# Runtime analysis options
@@ -157,9 +157,9 @@ function(bob_configure_target TARGET)
 		ENABLE_CPPCHECK
 	)
 	cmake_parse_arguments(PARSE_ARGV 1 arg
-		"" "${PARSE_ONE_VALUE_OPTIONS}" ""
+		"" "${parse_one_value_options}" ""
 	)
-	_bob_resolve_overrides(arg_ "${PARSE_ONE_VALUE_OPTIONS}")
+	_bob_resolve_overrides(arg_ "${parse_one_value_options}")
 
 	bob_debug("ENABLE_STRICT_WARNINGS: ${arg_ENABLE_STRICT_WARNINGS}")
 	if(arg_ENABLE_STRICT_WARNINGS)

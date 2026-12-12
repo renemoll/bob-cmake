@@ -54,35 +54,35 @@ option(BOB_THREAD_SANITIZER    				"Enable thread sanitizer" Off)
 #   (inc external dependencies such as libc++) to be compiled with it.
 #
 function(bob_configure_sanitizers TARGET)
-	set(PARSE_ONE_VALUE_OPTIONS
+	set(parse_one_value_options
 		ENABLE_ADDRESS_SANITIZER
 		ENABLE_LEAK_SANITIZER
 		ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER
 		ENABLE_THREAD_SANITIZER
 	)
 	cmake_parse_arguments(PARSE_ARGV 1 arg
-		"" "${PARSE_ONE_VALUE_OPTIONS}" ""
+		"" "${parse_one_value_options}" ""
 	)
 
-	set(SANITIZERS "")
+	set(sanitizers "")
 	if(arg_ENABLE_ADDRESS_SANITIZER)
-		list(APPEND SANITIZERS "address")
+		list(APPEND sanitizers "address")
 	endif()
 	if(arg_ENABLE_LEAK_SANITIZER)
-		list(APPEND SANITIZERS "leak")
+		list(APPEND sanitizers "leak")
 	endif()
 	if(arg_ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER)
-		list(APPEND SANITIZERS "undefined")
+		list(APPEND sanitizers "undefined")
 	endif()
 	if(arg_ENABLE_THREAD_SANITIZER)
-		list(APPEND SANITIZERS "thread")
+		list(APPEND sanitizers "thread")
 	endif()
 
-	if(NOT SANITIZERS)
+	if(NOT sanitizers)
 		return()
 	endif()
 
-	if("thread" IN_LIST SANITIZERS AND ("address" IN_LIST SANITIZERS OR "leak" IN_LIST SANITIZERS))
+	if("thread" IN_LIST sanitizers AND ("address" IN_LIST sanitizers OR "leak" IN_LIST sanitizers))
 		bob_error("ThreadSanitizer cannot be combined with AddressSanitizer or LeakSanitizer")
 	endif()
 
@@ -98,7 +98,7 @@ function(bob_configure_sanitizers TARGET)
 		)
 	endif()
 
-	string(JOIN "," SANITIZERS_FLAG ${SANITIZERS})
+	string(JOIN "," SANITIZERS_FLAG ${sanitizers})
 	target_compile_options(${TARGET}
 		PRIVATE
 			-fsanitize=${SANITIZERS_FLAG}

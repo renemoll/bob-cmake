@@ -94,23 +94,21 @@ function(bob_generate_coverage_report)
 		return()
 	endif()
 
-	set(PARSE_OPTIONS)
-	set(PARSE_ONE_VALUE_OPTIONS
+	set(parse_one_value_options
 		TARGET
 		RUNNER
 	)
-	set(PARSE_MULTI_VALUE_OPTIONS)
 	cmake_parse_arguments(PARSE_ARGV 0 arg
-		"${PARSE_OPTIONS}" "${PARSE_ONE_VALUE_OPTIONS}" "${PARSE_MULTI_VALUE_OPTIONS}"
+		"" "${parse_one_value_options}" ""
 	)
 
-	set(OUTPUT_FOLDER "${PROJECT_BINARY_DIR}/coverage_${arg_TARGET}")
-	bob_info("generating coverage report in: ${OUTPUT_FOLDER}")
+	set(output_folder "${PROJECT_BINARY_DIR}/coverage_${arg_TARGET}")
+	bob_info("generating coverage report in: ${output_folder}")
 
 	if(BOB_COMPILER_CLANG)
 		add_custom_target(${arg_TARGET}
 			COMMAND ${CMAKE_COMMAND} -E env LLVM_PROFILE_FILE="${arg_TARGET}.profraw" $<TARGET_FILE:${arg_RUNNER}>
-			COMMAND ${CMAKE_COMMAND} -E make_directory ${OUTPUT_FOLDER}
+			COMMAND ${CMAKE_COMMAND} -E make_directory ${output_folder}
 			COMMAND ${LLVM_PROFDATA_EXE} merge -sparse "${arg_TARGET}.profraw" -o "${arg_TARGET}.profdata"
 			COMMAND ${LLVM_COV_EXE} show
 					-ignore-filename-regex=".*[/\]test[/\].*"
@@ -119,18 +117,18 @@ function(bob_generate_coverage_report)
 					-format=html
 					-instr-profile="${arg_TARGET}.profdata"
 					$<TARGET_FILE:${arg_RUNNER}>
-					> "${OUTPUT_FOLDER}/index.html"
+					> "${output_folder}/index.html"
 			COMMAND ${LLVM_COV_EXE} report
 					-ignore-filename-regex=".*[/\]test[/\].*"
 					-show-mcdc-summary
 					-instr-profile="${arg_TARGET}.profdata"
 					$<TARGET_FILE:${arg_RUNNER}>
-					> "${OUTPUT_FOLDER}/report.txt"
+					> "${output_folder}/report.txt"
 			COMMAND ${LLVM_COV_EXE} export
 					-format=lcov
 					-instr-profile="${arg_TARGET}.profdata"
 					$<TARGET_FILE:${arg_RUNNER}>
-					> "${OUTPUT_FOLDER}/coverage.lcov"
+					> "${output_folder}/coverage.lcov"
 			WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
 			DEPENDS ${arg_RUNNER}
 			COMMENT "Generating coverage report for ${arg_RUNNER}"
@@ -138,13 +136,13 @@ function(bob_generate_coverage_report)
 	elseif(BOB_COMPILER_GCC)
 		add_custom_target(${arg_TARGET}
 			COMMAND ${arg_RUNNER}
-			COMMAND ${CMAKE_COMMAND} -E make_directory ${OUTPUT_FOLDER}
+			COMMAND ${CMAKE_COMMAND} -E make_directory ${output_folder}
 			COMMAND ${GCOVR_EXE} -r ${PROJECT_SOURCE_DIR}
 					--html-details
-					--output "${OUTPUT_FOLDER}/index.html"
+					--output "${output_folder}/index.html"
 			COMMAND ${GCOVR_EXE} -r ${PROJECT_SOURCE_DIR}
 					--cobertura-pretty
-					--cobertura "${OUTPUT_FOLDER}/cobertura.xml"
+					--cobertura "${output_folder}/cobertura.xml"
 			COMMAND ${GCOVR_EXE} -r ${PROJECT_SOURCE_DIR}
 			WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
 			DEPENDS ${arg_RUNNER}

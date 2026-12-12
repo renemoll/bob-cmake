@@ -69,8 +69,9 @@ execute_process(
 	OUTPUT_STRIP_TRAILING_WHITESPACE
 )
 
-set(armgcc_include_dir "${CMAKE_SYSROOT}/include/c++/${armgcc_full_version}/")
-set(armgcc_multilib_include_dir "${CMAKE_SYSROOT}/include/c++/${armgcc_full_version}/arm-none-eabi/${armgcc_multi_directory}")
+set(ARMGCC_INCLUDE_DIR "${CMAKE_SYSROOT}/include/c++/${armgcc_full_version}/")
+set(ARMGCC_MULTILIB_INCLUDE_DIR
+	"${CMAKE_SYSROOT}/include/c++/${armgcc_full_version}/arm-none-eabi/${armgcc_multi_directory}")
 
 #
 # Tell CMAKE to build libraries when detecting functionality as target executables
