@@ -38,7 +38,7 @@ function(_filter_compiler_flags LANG FLAGS OUTPUT)
 
 	if(${LANG} IN_LIST ENABLED_LANGUAGES)
 		foreach(FLAG IN LISTS FLAGS)
-			string(REPLACE - _ flag_available ${FLAG})
+			string(REPLACE - _ flag_available "${LANG}_${FLAG}")
 			check_compiler_flag(${LANG} ${FLAG} ${flag_available})
 			if (${flag_available})
 				list(APPEND result ${FLAG})

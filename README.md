@@ -2,6 +2,10 @@
 
 Accompanying project for [bob](https://github.com/renemoll/bob).
 
+## CMake version
+
+This project requires CMake version 3.21 or higher.
+
 ## Intention
 
 This project provides (common) CMake logic for building C++ projects for both embedded and PC targets.
