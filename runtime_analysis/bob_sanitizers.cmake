@@ -26,13 +26,19 @@ option(BOB_THREAD_SANITIZER    				"Enable thread sanitizer" Off)
 
 #
 # bob_configure_sanitizers(<TARGET>
-#     [SANITIZERS <sanitizer1> <sanitizer2> ...])
-# 
+#     [ENABLE_ADDRESS_SANITIZER <ON|OFF>]
+#     [ENABLE_LEAK_SANITIZER <ON|OFF>]
+#     [ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER <ON|OFF>]
+#     [ENABLE_THREAD_SANITIZER <ON|OFF>])
+#
 # Enable compiler sanitizers for the given `<TARGET>`.
 #
 # Args:
-#   TARGET: The target to run static analysis on.
-#   SANITIZERS: A list of sanitizers to enable for this target.
+#   TARGET: The target to run sanitizers on.
+#   ENABLE_ADDRESS_SANITIZER: Enable the address sanitizer for this target.
+#   ENABLE_LEAK_SANITIZER: Enable the leak sanitizer for this target.
+#   ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER: Enable the undefined behaviour sanitizer for this target.
+#   ENABLE_THREAD_SANITIZER: Enable the thread sanitizer for this target.
 #
 # Supported sanitizers:
 #   - address: AddressSanitizer
@@ -44,25 +50,40 @@ option(BOB_THREAD_SANITIZER    				"Enable thread sanitizer" Off)
 # - Hardware-assisted AddressSanitizer
 #
 # Note:
-# - Disabled MemorySanitizer as this requires the complete code base
+# - MemorySanitizer is not supported, as this requires the complete code base
 #   (inc external dependencies such as libc++) to be compiled with it.
 #
 function(bob_configure_sanitizers TARGET)
-	set(PARSE_OPTIONS)
-	set(PARSE_ONE_VALUE_OPTIONS)
-	set(PARSE_MULTI_VALUE_OPTIONS
-		SANITIZERS
+	set(PARSE_ONE_VALUE_OPTIONS
+		ENABLE_ADDRESS_SANITIZER
+		ENABLE_LEAK_SANITIZER
+		ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER
+		ENABLE_THREAD_SANITIZER
 	)
 	cmake_parse_arguments(PARSE_ARGV 1 arg
-		"${PARSE_OPTIONS}" "${PARSE_ONE_VALUE_OPTIONS}" "${PARSE_MULTI_VALUE_OPTIONS}"
+		"" "${PARSE_ONE_VALUE_OPTIONS}" ""
 	)
 
-	if("thread" IN_LIST arg_SANITIZERS AND ("address" IN_LIST arg_SANITIZERS OR "leak" IN_LIST arg_SANITIZERS))
-		bob_error("ThreadSanitizer cannot be combined with AddressSanitizer or LeakSanitizer")
+	set(SANITIZERS "")
+	if(arg_ENABLE_ADDRESS_SANITIZER)
+		list(APPEND SANITIZERS "address")
+	endif()
+	if(arg_ENABLE_LEAK_SANITIZER)
+		list(APPEND SANITIZERS "leak")
+	endif()
+	if(arg_ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER)
+		list(APPEND SANITIZERS "undefined")
+	endif()
+	if(arg_ENABLE_THREAD_SANITIZER)
+		list(APPEND SANITIZERS "thread")
 	endif()
 
-	if("memory" IN_LIST arg_SANITIZERS AND NOT BOB_COMPILER_CLANG)
-		bob_error("MemorySanitizer is only supported by Clang")
+	if(NOT SANITIZERS)
+		return()
+	endif()
+
+	if("thread" IN_LIST SANITIZERS AND ("address" IN_LIST SANITIZERS OR "leak" IN_LIST SANITIZERS))
+		bob_error("ThreadSanitizer cannot be combined with AddressSanitizer or LeakSanitizer")
 	endif()
 
 	#
@@ -77,13 +98,13 @@ function(bob_configure_sanitizers TARGET)
 		)
 	endif()
 
-	string(JOIN "," SANITIZERS ${arg_SANITIZERS})
+	string(JOIN "," SANITIZERS_FLAG ${SANITIZERS})
 	target_compile_options(${TARGET}
 		PRIVATE
-			-fsanitize=${SANITIZERS}
+			-fsanitize=${SANITIZERS_FLAG}
 	)
 	target_link_options(${TARGET}
 		PRIVATE
-			-fsanitize=${SANITIZERS}
+			-fsanitize=${SANITIZERS_FLAG}
 	)
 endfunction()

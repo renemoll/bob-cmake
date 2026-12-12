@@ -11,7 +11,7 @@
 # Options
 #
 
-option(BOB_STRICT_COMPILER_WARNINGS "Enable strict compiler warnings by default" On)
+option(BOB_STRICT_WARNINGS "Enable strict compiler warnings by default" On)
 if(BOB_COMPILER_CLANG)
 	option(BOB_CLANG_WARN_EVERYTHING "Enable `-Weverything` for Clang" Off)
 endif()

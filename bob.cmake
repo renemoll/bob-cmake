@@ -3,7 +3,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
-# SPDX-FileCopyrightText: 2025 René Moll
+# SPDX-FileCopyrightText: 2025-2026 René Moll
 # SPDX-License-Identifier: MPL-2.0
 #
 
@@ -48,11 +48,6 @@ function(bob_error)
 	message(FATAL_ERROR "[BOB] Error: ${ARGN}")
 endfunction()
 
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/compiler")
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/runtime_analysis")
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/static_analysis")
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/tools")
-
 #
 # Ensure an out of source build folder.
 #
@@ -89,30 +84,66 @@ bob_info("CMAKE_BUILD_TYPE is `${CMAKE_BUILD_TYPE}`, CMAKE_CONFIGURATION_TYPES i
 # Includes
 #
 
+list(APPEND CMAKE_MODULE_PATH
+	"${CMAKE_CURRENT_LIST_DIR}/compiler"
+	"${CMAKE_CURRENT_LIST_DIR}/runtime_analysis"
+	"${CMAKE_CURRENT_LIST_DIR}/static_analysis"
+	"${CMAKE_CURRENT_LIST_DIR}/tools"
+)
+
 include(bob_compiler)
-include(bob_runtime_analysis)
-include(bob_static_analysis)
-include(bob_tools)
+include(bob_compiler_warnings)
+include(bob_firmware_image)
+include(bob_sanitizers)
+include(bob_clang_tidy)
+include(bob_cppcheck)
+include(bob_coverage)
+
+#
+# _bob_resolve_overrides(<PREFIX> <KEYWORDS>)
+#
+# For each parsed `<KEYWORD>` not set by the caller, fall back to the
+# corresponding cache variable `BOB_<KEYWORD without ENABLE_ prefix>`
+# (e.g. `ENABLE_CPPCHECK` falls back to `BOB_CPPCHECK`).
+#
+# Args:
+#   PREFIX: Prefix of the parsed variables (e.g. `arg_`).
+#   KEYWORDS: List of one-value keywords as parsed by `cmake_parse_arguments`.
+#
+function(_bob_resolve_overrides PREFIX KEYWORDS)
+	foreach(keyword IN LISTS KEYWORDS)
+		string(REGEX REPLACE "^ENABLE_" "" option_name "${keyword}")
+		if(NOT DEFINED ${PREFIX}${keyword})
+			set(${PREFIX}${keyword} "${BOB_${option_name}}")
+		endif()
+		set(${PREFIX}${keyword} "${${PREFIX}${keyword}}" PARENT_SCOPE)
+	endforeach()
+endfunction()
 
 #
 # bob_configure_target(<TARGET>
 #     [ENABLE_STRICT_WARNINGS <ON|OFF>]
 #     [ENABLE_CLANG_TIDY <ON|OFF>]
-#     [ENABLE_CPPCHECK <ON|OFF>])
+#     [ENABLE_CPPCHECK <ON|OFF>]
+#     [ENABLE_ADDRESS_SANITIZER <ON|OFF>]
+#     [ENABLE_LEAK_SANITIZER <ON|OFF>]
+#     [ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER <ON|OFF>]
+#     [ENABLE_THREAD_SANITIZER <ON|OFF>])
 #
 # Configure the given `<TARGET>` with the specified options.
+# Each option falls back to its `BOB_<KEYWORD>` cache variable when omitted.
 #
 # Args:
 #   TARGET: The target to configure.
 #   ENABLE_STRICT_WARNINGS: Enable strict compiler warnings for this target.
 #   ENABLE_CLANG_TIDY: Enable `clang-tidy` for this target (if `BOB_CLANG_TIDY` is enabled).
 #   ENABLE_CPPCHECK: Enable `cppcheck` for this target (if `BOB_CPPCHECK` is enabled).
-#
-# Todo:
-# - default values for release and development builds
+#   ENABLE_ADDRESS_SANITIZER: Enable the address sanitizer for this target.
+#   ENABLE_LEAK_SANITIZER: Enable the leak sanitizer for this target.
+#   ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER: Enable the undefined behaviour sanitizer for this target.
+#   ENABLE_THREAD_SANITIZER: Enable the thread sanitizer for this target.
 #
 function(bob_configure_target TARGET)
-	set(PARSE_OPTIONS)
 	set(PARSE_ONE_VALUE_OPTIONS
 		# Compiler options
 		ENABLE_STRICT_WARNINGS
@@ -125,64 +156,35 @@ function(bob_configure_target TARGET)
 		ENABLE_CLANG_TIDY
 		ENABLE_CPPCHECK
 	)
-	set(PARSE_MULTI_VALUE_OPTIONS)
 	cmake_parse_arguments(PARSE_ARGV 1 arg
-		"${PARSE_OPTIONS}" "${PARSE_ONE_VALUE_OPTIONS}" "${PARSE_MULTI_VALUE_OPTIONS}"
+		"" "${PARSE_ONE_VALUE_OPTIONS}" ""
 	)
+	_bob_resolve_overrides(arg_ "${PARSE_ONE_VALUE_OPTIONS}")
 
-	set(ENABLE_STRICT_WARNINGS "${BOB_STRICT_COMPILER_WARNINGS}")
-	if(DEFINED arg_ENABLE_STRICT_WARNINGS)
-		set(ENABLE_STRICT_WARNINGS "${arg_ENABLE_STRICT_WARNINGS}")
+	bob_debug("ENABLE_STRICT_WARNINGS: ${arg_ENABLE_STRICT_WARNINGS}")
+	if(arg_ENABLE_STRICT_WARNINGS)
+		bob_configure_compiler_warnings(${TARGET})
 	endif()
 
-	set(ENABLE_ADDRESS_SANITIZER "${BOB_ADDRESS_SANITIZER}")
-	if(DEFINED arg_ENABLE_ADDRESS_SANITIZER)
-		set(ENABLE_ADDRESS_SANITIZER "${arg_ENABLE_ADDRESS_SANITIZER}")
+	bob_debug("ENABLE_CLANG_TIDY: ${arg_ENABLE_CLANG_TIDY}")
+	if(arg_ENABLE_CLANG_TIDY)
+		bob_configure_clang_tidy(${TARGET})
 	endif()
 
-	set(ENABLE_LEAK_SANITIZER "${BOB_LEAK_SANITIZER}")
-	if(DEFINED arg_ENABLE_LEAK_SANITIZER)
-		set(ENABLE_LEAK_SANITIZER "${arg_ENABLE_LEAK_SANITIZER}")
+	bob_debug("ENABLE_CPPCHECK: ${arg_ENABLE_CPPCHECK}")
+	if(arg_ENABLE_CPPCHECK)
+		bob_configure_cppcheck(${TARGET})
 	endif()
 
-	set(ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER "${BOB_UNDEFINED_BEHAVIOUR_SANITIZER}")
-	if(DEFINED arg_ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER)
-		set(ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER "${arg_ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER}")
+	if(arg_ENABLE_ADDRESS_SANITIZER OR arg_ENABLE_LEAK_SANITIZER
+			OR arg_ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER OR arg_ENABLE_THREAD_SANITIZER)
+		bob_configure_sanitizers(${TARGET}
+			ENABLE_ADDRESS_SANITIZER ${arg_ENABLE_ADDRESS_SANITIZER}
+			ENABLE_LEAK_SANITIZER ${arg_ENABLE_LEAK_SANITIZER}
+			ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER ${arg_ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER}
+			ENABLE_THREAD_SANITIZER ${arg_ENABLE_THREAD_SANITIZER}
+		)
 	endif()
-
-	set(ENABLE_THREAD_SANITIZER "${BOB_THREAD_SANITIZER}")
-	if(DEFINED arg_ENABLE_THREAD_SANITIZER)
-		set(ENABLE_THREAD_SANITIZER "${arg_ENABLE_THREAD_SANITIZER}")
-	endif()
-
-	set(ENABLE_CLANG_TIDY "${BOB_CLANG_TIDY}")
-	if(DEFINED arg_ENABLE_CLANG_TIDY)
-		set(ENABLE_CLANG_TIDY "${arg_ENABLE_CLANG_TIDY}")
-	endif()
-
-	set(ENABLE_CPPCHECK "${BOB_CPPCHECK}")
-	if(DEFINED arg_ENABLE_CPPCHECK)
-		set(ENABLE_CPPCHECK "${arg_ENABLE_CPPCHECK}")
-	endif()
-
-	bob_configure_compiler(
-		${TARGET}
-		ENABLE_STRICT_WARNINGS ${ENABLE_STRICT_WARNINGS}
-	)
-
-	bob_configure_static_analysis(
-		${TARGET}
-		ENABLE_CLANG_TIDY ${ENABLE_CLANG_TIDY}
-		ENABLE_CPPCHECK ${ENABLE_CPPCHECK}
-	)
-
-	bob_configure_runtime_analysis(
-		${TARGET}
-		ENABLE_ADDRESS_SANITIZER ${ENABLE_ADDRESS_SANITIZER}
-		ENABLE_LEAK_SANITIZER ${ENABLE_LEAK_SANITIZER}
-		ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER ${ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER}
-		ENABLE_THREAD_SANITIZER ${ENABLE_THREAD_SANITIZER}
-	)
 endfunction()
 
 #
