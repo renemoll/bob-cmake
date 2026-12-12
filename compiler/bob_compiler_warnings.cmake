@@ -40,7 +40,7 @@ function(_filter_compiler_flags LANG FLAGS OUTPUT)
 		foreach(FLAG IN LISTS FLAGS)
 			string(REPLACE - _ flag_available "${LANG}_${FLAG}")
 			check_compiler_flag(${LANG} ${FLAG} ${flag_available})
-			if (${flag_available})
+			if(${flag_available})
 				list(APPEND result ${FLAG})
 			endif()
 		endforeach()
@@ -62,7 +62,7 @@ function(bob_configure_compiler_warnings TARGET)
 	set(c_warnings "")
 	set(cxx_warnings "")
 
-	if (BOB_COMPILER_CLANG OR BOB_COMPILER_GCC)
+	if(BOB_COMPILER_CLANG OR BOB_COMPILER_GCC)
 		list(APPEND warnings
 			# General
 			-Wall								# Enable warnings for common coding mistakes or potential errors.
@@ -147,7 +147,7 @@ function(bob_configure_compiler_warnings TARGET)
 			-Wformat-type-confusion				# Warn when an argument does match the format specified type.
 		)
 
-		if (BOB_CLANG_WARN_EVERYTHING)
+		if(BOB_CLANG_WARN_EVERYTHING)
 			list(APPEND warnings
 				-Weverything					# Enable all diagnostic warnings.
 			)

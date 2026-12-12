@@ -22,15 +22,15 @@ option(BOB_CLANG_TIDY "Enable `clang-tidy`" On)
 #   TARGET: The target to run `clang-tidy` on.
 #
 function(bob_configure_clang_tidy TARGET)
-	if (BOB_COVERAGE AND BOB_COMPILER_GCC)
+	if(BOB_COVERAGE AND BOB_COMPILER_GCC)
 		bob_info("disabling `clang-tidy` due to code coverage generation.")
 		return()
 	endif()
 
 	find_program(CLANG_TIDY_EXE NAMES clang-tidy)
 
-	if (BOB_CLANG_TIDY)
-		if (NOT CLANG_TIDY_EXE)
+	if(BOB_CLANG_TIDY)
+		if(NOT CLANG_TIDY_EXE)
 			bob_error("request for `clang-tidy` failed as the executable could not be found.")
 		endif()
 
@@ -40,7 +40,7 @@ function(bob_configure_clang_tidy TARGET)
 			"--config-file=${PROJECT_SOURCE_DIR}/.clang-tidy"
 		)
 
-		if (CMAKE_CROSSCOMPILING)
+		if(CMAKE_CROSSCOMPILING)
 			list(APPEND options
 				"--extra-arg-before=--target=arm-none-eabi"
 				"--extra-arg=--sysroot=${CMAKE_SYSROOT}"
