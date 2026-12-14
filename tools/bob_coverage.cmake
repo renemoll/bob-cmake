@@ -3,7 +3,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
-# SPDX-FileCopyrightText: 2025 René Moll
+# SPDX-FileCopyrightText: 2025-2026 René Moll
 # SPDX-License-Identifier: MPL-2.0
 #
 
@@ -12,7 +12,7 @@
 #
 # To generate a report:
 # 1. Enable BOB_COVERAGE
-# 2. Call `bob_create_coverage_report` with a unit-test runner.
+# 2. Call `bob_generate_coverage_report` with a unit-test runner.
 #
 
 #
@@ -86,8 +86,8 @@ endif()
 # Generate a coverage report.
 #
 # Args:
-#   NAME: name of the coverage target
-#   RUNNER: executable target to run the tests
+#   TARGET_NAME: name of the coverage target and its report.
+#   RUNNER: executable target to run the tests.
 #
 function(bob_generate_coverage_report)
 	if(NOT BOB_COVERAGE)
@@ -95,38 +95,45 @@ function(bob_generate_coverage_report)
 	endif()
 
 	set(parse_one_value_options
-		TARGET
+		TARGET_NAME
 		RUNNER
 	)
 	cmake_parse_arguments(PARSE_ARGV 0 arg
 		"" "${parse_one_value_options}" ""
 	)
 
-	set(output_folder "${PROJECT_BINARY_DIR}/coverage_${arg_TARGET}")
+	if(NOT arg_TARGET_NAME OR NOT arg_RUNNER)
+		bob_error("`bob_generate_coverage_report` requires both `TARGET_NAME` and `RUNNER`.")
+	endif()
+	if(TARGET ${arg_TARGET_NAME})
+		bob_error("a target named `${arg_TARGET_NAME}` already exists, choose a unique coverage report name.")
+	endif()
+
+	set(output_folder "${PROJECT_BINARY_DIR}/coverage_${arg_TARGET_NAME}")
 	bob_info("generating coverage report in: ${output_folder}")
 
 	if(BOB_COMPILER_CLANG)
-		add_custom_target(${arg_TARGET}
-			COMMAND ${CMAKE_COMMAND} -E env LLVM_PROFILE_FILE="${arg_TARGET}.profraw" $<TARGET_FILE:${arg_RUNNER}>
+		add_custom_target(${arg_TARGET_NAME}
+			COMMAND ${CMAKE_COMMAND} -E env LLVM_PROFILE_FILE="${arg_TARGET_NAME}.profraw" $<TARGET_FILE:${arg_RUNNER}>
 			COMMAND ${CMAKE_COMMAND} -E make_directory ${output_folder}
-			COMMAND ${LLVM_PROFDATA_EXE} merge -sparse "${arg_TARGET}.profraw" -o "${arg_TARGET}.profdata"
+			COMMAND ${LLVM_PROFDATA_EXE} merge -sparse "${arg_TARGET_NAME}.profraw" -o "${arg_TARGET_NAME}.profdata"
 			COMMAND ${LLVM_COV_EXE} show
-					-ignore-filename-regex=".*[/\]test[/\].*"
+					-ignore-filename-regex=".*[/\\]test[/\\].*"
 					-show-mcdc
 					-show-line-counts-or-regions
 					-format=html
-					-instr-profile="${arg_TARGET}.profdata"
+					-instr-profile="${arg_TARGET_NAME}.profdata"
 					$<TARGET_FILE:${arg_RUNNER}>
 					> "${output_folder}/index.html"
 			COMMAND ${LLVM_COV_EXE} report
-					-ignore-filename-regex=".*[/\]test[/\].*"
+					-ignore-filename-regex=".*[/\\]test[/\\].*"
 					-show-mcdc-summary
-					-instr-profile="${arg_TARGET}.profdata"
+					-instr-profile="${arg_TARGET_NAME}.profdata"
 					$<TARGET_FILE:${arg_RUNNER}>
 					> "${output_folder}/report.txt"
 			COMMAND ${LLVM_COV_EXE} export
 					-format=lcov
-					-instr-profile="${arg_TARGET}.profdata"
+					-instr-profile="${arg_TARGET_NAME}.profdata"
 					$<TARGET_FILE:${arg_RUNNER}>
 					> "${output_folder}/coverage.lcov"
 			WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
@@ -134,7 +141,7 @@ function(bob_generate_coverage_report)
 			COMMENT "Generating coverage report for ${arg_RUNNER}"
 		)
 	elseif(BOB_COMPILER_GCC)
-		add_custom_target(${arg_TARGET}
+		add_custom_target(${arg_TARGET_NAME}
 			COMMAND ${arg_RUNNER}
 			COMMAND ${CMAKE_COMMAND} -E make_directory ${output_folder}
 			COMMAND ${GCOVR_EXE} -r ${PROJECT_SOURCE_DIR}
