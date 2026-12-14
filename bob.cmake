@@ -17,7 +17,7 @@ include_guard(GLOBAL)
 # Options
 #
 
-option(BOB_VERBOSE "Enable verbose output" On)
+option(BOB_VERBOSE "Enable verbose output" Off)
 
 #
 # bob_debug(<MESSAGE>)
@@ -75,7 +75,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS On)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 	bob_info("no build type selected, defaulting to 'Release'.")
 	set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build configuration" FORCE)
-	set(CMAKE_CONFIGURATION_TYPES "Release" CACHE STRING "Available build configurations" FORCE)
 endif()
 
 bob_info("CMAKE_BUILD_TYPE is `${CMAKE_BUILD_TYPE}`, CMAKE_CONFIGURATION_TYPES is `${CMAKE_CONFIGURATION_TYPES}`.")
@@ -219,6 +218,10 @@ function(bob_configure_target TARGET)
 	endif()
 	_check_keyword_values("${parse_one_value_options}" "${ARGN}")
 	_resolve_overrides(arg_ "${parse_one_value_options}")
+
+	if(NOT TARGET ${TARGET})
+		bob_error("target `${TARGET}` does not exist.")
+	endif()
 
 	bob_debug("ENABLE_STRICT_WARNINGS: ${arg_ENABLE_STRICT_WARNINGS}")
 	if(arg_ENABLE_STRICT_WARNINGS)
