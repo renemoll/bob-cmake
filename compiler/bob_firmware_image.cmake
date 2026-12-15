@@ -25,6 +25,10 @@ function(bob_firmware_image TARGET)
 		"" "" "${parse_multi_value_options}"
 	)
 
+	if(NOT TARGET ${TARGET})
+		bob_error("target `${TARGET}` does not exist.")
+	endif()
+
 	#
 	# Verify the required tools are available.
 	#
@@ -38,6 +42,10 @@ function(bob_firmware_image TARGET)
 	if(NOT TOOLCHAIN_SIZE)
 		bob_error("`TOOLCHAIN_SIZE` is not defined, cannot generate size reports for '${TARGET}'.")
 	endif()
+
+	#
+	# Configure the linker.
+	#
 
 	target_link_options(${TARGET}
 		PRIVATE
@@ -65,7 +73,7 @@ function(bob_firmware_image TARGET)
 	endif()
 
 	#
-	# Generate the firmware images and reports in the current binary dir.
+	# Generate the firmware images and size reports.
 	# Note: `VERBATIM` is not used as the commands rely on piping output
 	#       to write the report files.
 	#

@@ -26,6 +26,10 @@ function(bob_configure_cppcheck TARGET)
 		return()
 	endif()
 
+	if(NOT TARGET ${TARGET})
+		bob_error("target `${TARGET}` does not exist.")
+	endif()
+
 	find_program(CPPCHECK_EXE NAMES cppcheck)
 	if(NOT CPPCHECK_EXE)
 		bob_error("request for `cppcheck` failed as the executable could not be found.")
@@ -41,11 +45,8 @@ function(bob_configure_cppcheck TARGET)
 		"--inline-suppr"
 	)
 
-	#
-	# Suppressions are optional.
-	#
-
 	if(EXISTS "${PROJECT_SOURCE_DIR}/.cppcheck_suppressions")
+		# Use project's `.cppcheck_suppressions` configuration if it exists.
 		list(APPEND options
 			"--suppressions-list=${PROJECT_SOURCE_DIR}/.cppcheck_suppressions"
 		)

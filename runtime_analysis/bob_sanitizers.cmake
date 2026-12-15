@@ -71,6 +71,14 @@ function(bob_configure_sanitizers TARGET)
 		"" "${parse_one_value_options}" ""
 	)
 
+	if(NOT TARGET ${TARGET})
+		bob_error("target `${TARGET}` does not exist.")
+	endif()
+
+	#
+	# Determine requested sanitizers
+	#
+
 	set(sanitizers "")
 	if(arg_ENABLE_ADDRESS_SANITIZER)
 		list(APPEND sanitizers "address")
@@ -97,6 +105,7 @@ function(bob_configure_sanitizers TARGET)
 	# Update compiler options for this target, unless code coverage is enabled.
 	# Code coverage has its own set of compiler options.
 	#
+
 	if(NOT BOB_COVERAGE)
 		target_compile_options(${TARGET}
 			PRIVATE

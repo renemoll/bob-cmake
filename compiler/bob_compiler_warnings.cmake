@@ -58,6 +58,10 @@ endfunction()
 #   TARGET: The target to apply the compiler warnings to.
 #
 function(bob_configure_compiler_warnings TARGET)
+	if(NOT TARGET ${TARGET})
+		bob_error("target `${TARGET}` does not exist.")
+	endif()
+
 	set(warnings "")
 	set(c_warnings "")
 	set(cxx_warnings "")

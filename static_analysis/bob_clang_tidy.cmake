@@ -31,6 +31,10 @@ function(bob_configure_clang_tidy TARGET)
 		return()
 	endif()
 
+	if(NOT TARGET ${TARGET})
+		bob_error("target `${TARGET}` does not exist.")
+	endif()
+
 	find_program(CLANG_TIDY_EXE NAMES clang-tidy)
 	if(NOT CLANG_TIDY_EXE)
 		bob_error("request for `clang-tidy` failed as the executable could not be found.")
@@ -38,13 +42,10 @@ function(bob_configure_clang_tidy TARGET)
 
 	bob_info("enabling `clang-tidy` for '${TARGET}'.")
 
+
 	set(options)
-
-	#
-	# Use project's `.clang-tidy` configuration if it exists.
-	#
-
 	if(EXISTS "${PROJECT_SOURCE_DIR}/.clang-tidy")
+		# Use project's `.clang-tidy` configuration if it exists.
 		list(APPEND options
 			"--config-file=${PROJECT_SOURCE_DIR}/.clang-tidy"
 		)
