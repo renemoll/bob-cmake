@@ -97,6 +97,15 @@ function(bob_configure_sanitizers TARGET)
 		return()
 	endif()
 
+	#
+	# LeakSanitizer is integrated in AddressSanitizer, as such when both are
+	# requested, we omit the standalone leak sanitizer.
+	#
+	if("address" IN_LIST sanitizers AND "leak" IN_LIST sanitizers)
+		bob_info("LeakSanitizer is included in AddressSanitizer, omitting the standalone leak sanitizer for '${TARGET}'.")
+		list(REMOVE_ITEM sanitizers "leak")
+	endif()
+
 	if("thread" IN_LIST sanitizers AND ("address" IN_LIST sanitizers OR "leak" IN_LIST sanitizers))
 		bob_error("ThreadSanitizer cannot be combined with AddressSanitizer or LeakSanitizer")
 	endif()
