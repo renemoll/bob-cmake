@@ -138,7 +138,6 @@ function(bob_configure_compiler_warnings TARGET)
 		list(APPEND warnings
 			# (Type) conversion
 			-Wshift-sign-overflow				# Warn about left shifting a 1 into the sign bit.
-			-Wzero-as-null-pointer-constant		# Warn about using 0 as a null pointer.
 			# Misc
 			-Wshadow-all						# Additional shadowing checks.
 			-Wconditional-uninitialized			# Warn about variables which might be uninitialized.
