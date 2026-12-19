@@ -3,7 +3,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
-# SPDX-FileCopyrightText: 2025 René Moll
+# SPDX-FileCopyrightText: 2025-2026 René Moll
 # SPDX-License-Identifier: MPL-2.0
 #
 
@@ -12,7 +12,7 @@
 #
 # To generate a report:
 # 1. Enable BOB_COVERAGE
-# 2. Call `bob_create_coverage_report` with a unit-test runner.
+# 2. Call `bob_generate_coverage_report` with a unit-test runner.
 #
 
 #
@@ -86,65 +86,70 @@ endif()
 # Generate a coverage report.
 #
 # Args:
-#   NAME: name of the coverage target
-#   RUNNER: executable target to run the tests
+#   TARGET_NAME: name of the coverage target and its report.
+#   RUNNER: executable target to run the tests.
 #
 function(bob_generate_coverage_report)
 	if(NOT BOB_COVERAGE)
 		return()
 	endif()
 
-	set(PARSE_OPTIONS)
-	set(PARSE_ONE_VALUE_OPTIONS
-		TARGET
+	set(parse_one_value_options
+		TARGET_NAME
 		RUNNER
 	)
-	set(PARSE_MULTI_VALUE_OPTIONS)
 	cmake_parse_arguments(PARSE_ARGV 0 arg
-		"${PARSE_OPTIONS}" "${PARSE_ONE_VALUE_OPTIONS}" "${PARSE_MULTI_VALUE_OPTIONS}"
+		"" "${parse_one_value_options}" ""
 	)
 
-	set(OUTPUT_FOLDER "${PROJECT_BINARY_DIR}/coverage_${arg_TARGET}")
-	bob_info("generating coverage report in: ${OUTPUT_FOLDER}")
+	if(NOT arg_TARGET_NAME OR NOT arg_RUNNER)
+		bob_error("`bob_generate_coverage_report` requires both `TARGET_NAME` and `RUNNER`.")
+	endif()
+	if(TARGET ${arg_TARGET_NAME})
+		bob_error("a target named `${arg_TARGET_NAME}` already exists, choose a unique coverage report name.")
+	endif()
+
+	set(output_folder "${PROJECT_BINARY_DIR}/coverage_${arg_TARGET_NAME}")
+	bob_info("generating coverage report in: ${output_folder}")
 
 	if(BOB_COMPILER_CLANG)
-		add_custom_target(${arg_TARGET}
-			COMMAND ${CMAKE_COMMAND} -E env LLVM_PROFILE_FILE="${arg_TARGET}.profraw" $<TARGET_FILE:${arg_RUNNER}>
-			COMMAND ${CMAKE_COMMAND} -E make_directory ${OUTPUT_FOLDER}
-			COMMAND ${LLVM_PROFDATA_EXE} merge -sparse "${arg_TARGET}.profraw" -o "${arg_TARGET}.profdata"
+		add_custom_target(${arg_TARGET_NAME}
+			COMMAND ${CMAKE_COMMAND} -E env LLVM_PROFILE_FILE="${arg_TARGET_NAME}.profraw" $<TARGET_FILE:${arg_RUNNER}>
+			COMMAND ${CMAKE_COMMAND} -E make_directory ${output_folder}
+			COMMAND ${LLVM_PROFDATA_EXE} merge -sparse "${arg_TARGET_NAME}.profraw" -o "${arg_TARGET_NAME}.profdata"
 			COMMAND ${LLVM_COV_EXE} show
-					-ignore-filename-regex=".*[/\]test[/\].*"
+					-ignore-filename-regex=".*[/\\]test[/\\].*"
 					-show-mcdc
 					-show-line-counts-or-regions
 					-format=html
-					-instr-profile="${arg_TARGET}.profdata"
+					-instr-profile="${arg_TARGET_NAME}.profdata"
 					$<TARGET_FILE:${arg_RUNNER}>
-					> "${OUTPUT_FOLDER}/index.html"
+					> "${output_folder}/index.html"
 			COMMAND ${LLVM_COV_EXE} report
-					-ignore-filename-regex=".*[/\]test[/\].*"
+					-ignore-filename-regex=".*[/\\]test[/\\].*"
 					-show-mcdc-summary
-					-instr-profile="${arg_TARGET}.profdata"
+					-instr-profile="${arg_TARGET_NAME}.profdata"
 					$<TARGET_FILE:${arg_RUNNER}>
-					> "${OUTPUT_FOLDER}/report.txt"
+					> "${output_folder}/report.txt"
 			COMMAND ${LLVM_COV_EXE} export
 					-format=lcov
-					-instr-profile="${arg_TARGET}.profdata"
+					-instr-profile="${arg_TARGET_NAME}.profdata"
 					$<TARGET_FILE:${arg_RUNNER}>
-					> "${OUTPUT_FOLDER}/coverage.lcov"
+					> "${output_folder}/coverage.lcov"
 			WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
 			DEPENDS ${arg_RUNNER}
 			COMMENT "Generating coverage report for ${arg_RUNNER}"
 		)
 	elseif(BOB_COMPILER_GCC)
-		add_custom_target(${arg_TARGET}
+		add_custom_target(${arg_TARGET_NAME}
 			COMMAND ${arg_RUNNER}
-			COMMAND ${CMAKE_COMMAND} -E make_directory ${OUTPUT_FOLDER}
+			COMMAND ${CMAKE_COMMAND} -E make_directory ${output_folder}
 			COMMAND ${GCOVR_EXE} -r ${PROJECT_SOURCE_DIR}
 					--html-details
-					--output "${OUTPUT_FOLDER}/index.html"
+					--output "${output_folder}/index.html"
 			COMMAND ${GCOVR_EXE} -r ${PROJECT_SOURCE_DIR}
 					--cobertura-pretty
-					--cobertura "${OUTPUT_FOLDER}/cobertura.xml"
+					--cobertura "${output_folder}/cobertura.xml"
 			COMMAND ${GCOVR_EXE} -r ${PROJECT_SOURCE_DIR}
 			WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
 			DEPENDS ${arg_RUNNER}

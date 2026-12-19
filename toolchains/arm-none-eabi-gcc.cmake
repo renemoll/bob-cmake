@@ -3,7 +3,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
-# SPDX-FileCopyrightText: 2025 René Moll
+# SPDX-FileCopyrightText: 2025-2026 René Moll
 # SPDX-License-Identifier: MPL-2.0
 #
 
@@ -26,9 +26,7 @@ set(TOOLCHAIN_PREFIX   "arm-none-eabi-")
 set(CMAKE_C_COMPILER   "${TOOLCHAIN_PREFIX}gcc")
 set(CMAKE_ASM_COMPILER "${CMAKE_C_COMPILER}")
 set(CMAKE_CXX_COMPILER "${TOOLCHAIN_PREFIX}g++")
-
 set(TOOLCHAIN_SIZE     "${TOOLCHAIN_PREFIX}size")
-set(TOOLCHAIN_OBJDUMP  "${TOOLCHAIN_PREFIX}objdump")
 
 #
 # CMAKE configuration
@@ -51,29 +49,63 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
-execute_process(
-	COMMAND "${CMAKE_C_COMPILER}" -print-sysroot
-	OUTPUT_VARIABLE CMAKE_SYSROOT
-	OUTPUT_STRIP_TRAILING_WHITESPACE
-)
+#
+# Find the toolchain.
+#
 
 execute_process(
-	COMMAND "${CMAKE_C_COMPILER}" ${ARM_API} -print-multi-directory
-	OUTPUT_VARIABLE armgcc_multi_directory
+	COMMAND
+		"${CMAKE_C_COMPILER}" -print-sysroot
+	OUTPUT_VARIABLE
+		CMAKE_SYSROOT
+	RESULT_VARIABLE
+		armgcc_sysroot_result
 	OUTPUT_STRIP_TRAILING_WHITESPACE
+	ERROR_QUIET
 )
+if(NOT armgcc_sysroot_result EQUAL 0 OR NOT CMAKE_SYSROOT)
+	message(FATAL_ERROR
+		"arm-none-eabi-gcc: failed to query the sysroot via '${CMAKE_C_COMPILER}'. "
+		"Is the ARM embedded toolchain installed and available on the PATH?")
+endif()
+set(CMAKE_FIND_ROOT_PATH "${CMAKE_SYSROOT}")
 
 execute_process(
-	COMMAND "${CMAKE_C_COMPILER}" -dumpfullversion
-	OUTPUT_VARIABLE armgcc_full_version
+	COMMAND
+		"${CMAKE_C_COMPILER}" ${ARM_API} -print-multi-directory
+	OUTPUT_VARIABLE
+		armgcc_multi_directory
+	RESULT_VARIABLE
+		armgcc_multi_directory_result
 	OUTPUT_STRIP_TRAILING_WHITESPACE
+	ERROR_QUIET
 )
+if(NOT armgcc_multi_directory_result EQUAL 0)
+	message(FATAL_ERROR
+		"arm-none-eabi-gcc: failed to query the multilib directory via '${CMAKE_C_COMPILER}'.")
+endif()
 
-set(armgcc_include_dir "${CMAKE_SYSROOT}/include/c++/${armgcc_full_version}/")
-set(armgcc_multilib_include_dir "${CMAKE_SYSROOT}/include/c++/${armgcc_full_version}/arm-none-eabi/${armgcc_multi_directory}")
+execute_process(
+	COMMAND
+		"${CMAKE_C_COMPILER}" -dumpfullversion
+	OUTPUT_VARIABLE
+		armgcc_full_version
+	RESULT_VARIABLE
+		armgcc_full_version_result
+	OUTPUT_STRIP_TRAILING_WHITESPACE
+	ERROR_QUIET
+)
+if(NOT armgcc_full_version_result EQUAL 0)
+	message(FATAL_ERROR
+		"arm-none-eabi-gcc: failed to query the version via '${CMAKE_C_COMPILER}'.")
+endif()
+
+set(ARMGCC_INCLUDE_DIR "${CMAKE_SYSROOT}/include/c++/${armgcc_full_version}/")
+set(ARMGCC_MULTILIB_INCLUDE_DIR
+	"${CMAKE_SYSROOT}/include/c++/${armgcc_full_version}/arm-none-eabi/${armgcc_multi_directory}")
 
 #
-# Tell CMAKE to build libraries when detecting functionality as target executables
+# Tell CMake to build libraries when detecting functionality as target executables
 # cannot be executed on the host environment.
 #
 

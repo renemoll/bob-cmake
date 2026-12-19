@@ -6,9 +6,9 @@
 #include <string_view>
 
 namespace @PROJECT_NAME@::version {
-static constexpr std::string_view project_name = "@PROJECT_NAME@";
-static constexpr std::string_view project_version = "@PROJECT_VERSION@";
-static constexpr int major = @PROJECT_VERSION_MAJOR@;
-static constexpr int minor = @PROJECT_VERSION_MINOR@;
-static constexpr int patch = @PROJECT_VERSION_PATCH@;
+inline constexpr std::string_view project_name = "@PROJECT_NAME@";
+inline constexpr std::string_view project_version = "@PROJECT_VERSION@";
+inline constexpr int major = @PROJECT_VERSION_MAJOR@;
+inline constexpr int minor = @PROJECT_VERSION_MINOR@;
+inline constexpr int patch = @PROJECT_VERSION_PATCH@;
 }

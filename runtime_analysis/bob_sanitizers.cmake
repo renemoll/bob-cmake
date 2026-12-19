@@ -10,29 +10,38 @@
 #
 # Options
 #
+# Sanitizers are enabled by default for native builds and disabled when cross
+# compiling. Each sanitizer can be toggled via its own `BOB_*_SANITIZER`
+# cache option.
+#
 
-if (CMAKE_CROSSCOMPILING)
-	set(BOB_DEFAULT_SANITIZER_VALUE Off)
+if(CMAKE_CROSSCOMPILING)
+	set(DEFAULT_SANITIZER_VALUE Off)
 else()
-	set(BOB_DEFAULT_SANITIZER_VALUE On)
+	set(DEFAULT_SANITIZER_VALUE On)
 endif()
-option(BOB_DEFAULT_SANITIZER "Enable sanitizers" ${BOB_DEFAULT_SANITIZER_VALUE})
 
-option(BOB_ADDRESS_SANITIZER   				"Enable address sanitizer" ${BOB_DEFAULT_SANITIZER})
-option(BOB_LEAK_SANITIZER  			    	"Enable leak sanitizer" ${BOB_DEFAULT_SANITIZER})
-option(BOB_UNDEFINED_BEHAVIOUR_SANITIZER	"Enable undefined behaviour sanitizer" ${BOB_DEFAULT_SANITIZER})
+option(BOB_ADDRESS_SANITIZER   				"Enable address sanitizer" ${DEFAULT_SANITIZER_VALUE})
+option(BOB_LEAK_SANITIZER  			    	"Enable leak sanitizer" ${DEFAULT_SANITIZER_VALUE})
+option(BOB_UNDEFINED_BEHAVIOUR_SANITIZER	"Enable undefined behaviour sanitizer" ${DEFAULT_SANITIZER_VALUE})
 # option(BOB_MEMORY_SANITIZER    "Enable memory sanitizer" Off)
 option(BOB_THREAD_SANITIZER    				"Enable thread sanitizer" Off)
 
 #
 # bob_configure_sanitizers(<TARGET>
-#     [SANITIZERS <sanitizer1> <sanitizer2> ...])
-# 
+#     [ENABLE_ADDRESS_SANITIZER <ON|OFF>]
+#     [ENABLE_LEAK_SANITIZER <ON|OFF>]
+#     [ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER <ON|OFF>]
+#     [ENABLE_THREAD_SANITIZER <ON|OFF>])
+#
 # Enable compiler sanitizers for the given `<TARGET>`.
 #
 # Args:
-#   TARGET: The target to run static analysis on.
-#   SANITIZERS: A list of sanitizers to enable for this target.
+#   TARGET: The target to run sanitizers on.
+#   ENABLE_ADDRESS_SANITIZER: Enable the address sanitizer for this target.
+#   ENABLE_LEAK_SANITIZER: Enable the leak sanitizer for this target.
+#   ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER: Enable the undefined behaviour sanitizer for this target.
+#   ENABLE_THREAD_SANITIZER: Enable the thread sanitizer for this target.
 #
 # Supported sanitizers:
 #   - address: AddressSanitizer
@@ -44,46 +53,75 @@ option(BOB_THREAD_SANITIZER    				"Enable thread sanitizer" Off)
 # - Hardware-assisted AddressSanitizer
 #
 # Note:
-# - Disabled MemorySanitizer as this requires the complete code base
+# - MemorySanitizer is not supported, as this requires the complete code base
 #   (inc external dependencies such as libc++) to be compiled with it.
 #
 function(bob_configure_sanitizers TARGET)
-	set(PARSE_OPTIONS)
-	set(PARSE_ONE_VALUE_OPTIONS)
-	set(PARSE_MULTI_VALUE_OPTIONS
-		SANITIZERS
+	if(BOB_COMPILER_MSVC)
+		bob_error("sanitizers are not supported for the MSVC compiler.")
+	endif()
+
+	set(parse_one_value_options
+		ENABLE_ADDRESS_SANITIZER
+		ENABLE_LEAK_SANITIZER
+		ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER
+		ENABLE_THREAD_SANITIZER
 	)
 	cmake_parse_arguments(PARSE_ARGV 1 arg
-		"${PARSE_OPTIONS}" "${PARSE_ONE_VALUE_OPTIONS}" "${PARSE_MULTI_VALUE_OPTIONS}"
+		"" "${parse_one_value_options}" ""
 	)
 
-	if("thread" IN_LIST arg_SANITIZERS AND ("address" IN_LIST arg_SANITIZERS OR "leak" IN_LIST arg_SANITIZERS))
+	if(NOT TARGET ${TARGET})
+		bob_error("target `${TARGET}` does not exist.")
+	endif()
+
+	#
+	# Determine requested sanitizers
+	#
+
+	set(sanitizers "")
+	if(arg_ENABLE_ADDRESS_SANITIZER)
+		list(APPEND sanitizers "address")
+	endif()
+	if(arg_ENABLE_LEAK_SANITIZER)
+		list(APPEND sanitizers "leak")
+	endif()
+	if(arg_ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER)
+		list(APPEND sanitizers "undefined")
+	endif()
+	if(arg_ENABLE_THREAD_SANITIZER)
+		list(APPEND sanitizers "thread")
+	endif()
+
+	if(NOT sanitizers)
+		return()
+	endif()
+
+	if("thread" IN_LIST sanitizers AND ("address" IN_LIST sanitizers OR "leak" IN_LIST sanitizers))
 		bob_error("ThreadSanitizer cannot be combined with AddressSanitizer or LeakSanitizer")
 	endif()
 
-	if("memory" IN_LIST arg_SANITIZERS AND NOT BOB_COMPILER_CLANG)
-		bob_error("MemorySanitizer is only supported by Clang")
-	endif()
-
 	#
-	# Update compiler options, unless code coverage is enabled.
+	# Update compiler options for this target, unless code coverage is enabled.
 	# Code coverage has its own set of compiler options.
 	#
+
 	if(NOT BOB_COVERAGE)
-		add_compile_options(
-			-O1						# Recommended for "reasonable performance"
-			-fno-omit-frame-pointer # For better stack traces
-			-g						# For file names and line numbers
+		target_compile_options(${TARGET}
+			PRIVATE
+				-O1						# Recommended for "reasonable performance"
+				-fno-omit-frame-pointer	# For better stack traces
+				-g						# For file names and line numbers
 		)
 	endif()
 
-	string(JOIN "," SANITIZERS ${arg_SANITIZERS})
+	string(JOIN "," sanitizers_flags ${sanitizers})
 	target_compile_options(${TARGET}
 		PRIVATE
-			-fsanitize=${SANITIZERS}
+			-fsanitize=${sanitizers_flags}
 	)
 	target_link_options(${TARGET}
 		PRIVATE
-			-fsanitize=${SANITIZERS}
+			-fsanitize=${sanitizers_flags}
 	)
 endfunction()

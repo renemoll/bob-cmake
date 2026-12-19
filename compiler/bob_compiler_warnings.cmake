@@ -11,7 +11,7 @@
 # Options
 #
 
-option(BOB_STRICT_COMPILER_WARNINGS "Enable strict compiler warnings by default" On)
+option(BOB_STRICT_WARNINGS "Enable strict compiler warnings by default" On)
 if(BOB_COMPILER_CLANG)
 	option(BOB_CLANG_WARN_EVERYTHING "Enable `-Weverything` for Clang" Off)
 endif()
@@ -34,19 +34,19 @@ include(CheckCompilerFlag)
 #
 function(_filter_compiler_flags LANG FLAGS OUTPUT)
 	get_property(ENABLED_LANGUAGES GLOBAL PROPERTY ENABLED_LANGUAGES)
-	set(RESULT "")
+	set(result "")
 
 	if(${LANG} IN_LIST ENABLED_LANGUAGES)
-		foreach(flag IN LISTS FLAGS)
-			string(REPLACE - _ flag_available ${flag})
-			check_compiler_flag(${LANG} ${flag} ${flag_available})
-			if (${flag_available})
-				list(APPEND RESULT ${flag})
+		foreach(FLAG IN LISTS FLAGS)
+			string(REPLACE - _ flag_available "${LANG}_${FLAG}")
+			check_compiler_flag(${LANG} ${FLAG} ${flag_available})
+			if(${flag_available})
+				list(APPEND result ${FLAG})
 			endif()
 		endforeach()
 	endif()
 
-	set(${OUTPUT} "${RESULT}" PARENT_SCOPE)
+	set(${OUTPUT} "${result}" PARENT_SCOPE)
 endfunction()
 
 #
@@ -58,12 +58,16 @@ endfunction()
 #   TARGET: The target to apply the compiler warnings to.
 #
 function(bob_configure_compiler_warnings TARGET)
-	set(WARNINGS "")
-	set(C_WARNINGS "")
-	set(CXX_WARNINGS "")
+	if(NOT TARGET ${TARGET})
+		bob_error("target `${TARGET}` does not exist.")
+	endif()
 
-	if (BOB_COMPILER_CLANG OR BOB_COMPILER_GCC)
-		list(APPEND WARNINGS
+	set(warnings "")
+	set(c_warnings "")
+	set(cxx_warnings "")
+
+	if(BOB_COMPILER_CLANG OR BOB_COMPILER_GCC)
+		list(APPEND warnings
 			# General
 			-Wall								# Enable warnings for common coding mistakes or potential errors.
 			-Wextra								# Extensions for -Wall.
@@ -93,14 +97,14 @@ function(bob_configure_compiler_warnings TARGET)
 			-Wformat=2							# Verify printf/scanf/.. arguments and format strings match.
 		)
 
-		list(APPEND C_WARNINGS
+		list(APPEND c_warnings
 			# (Type) conversion
 			-Wbad-function-cast					# Warn about casts to function pointers.
 			# Misc
 			-Wstrict-prototypes					# Warn when a function declaration misses argument types.
 		)
 
-		list(APPEND CXX_WARNINGS
+		list(APPEND cxx_warnings
 			# (Type) conversion
 			-Wold-style-cast					# Warn about C-style casts.
 			# Classes
@@ -112,7 +116,7 @@ function(bob_configure_compiler_warnings TARGET)
 	endif()
 
 	if(BOB_COMPILER_GCC)
-		list(APPEND WARNINGS
+		list(APPEND warnings
 			# (Type) conversion
 			-Warith-conversion					# Warn about implicit type conversions during arithmetic operations.
 			-Wcast-align=strict					# Warn when casting a pointers changes the alignment of the pointee.
@@ -130,15 +134,14 @@ function(bob_configure_compiler_warnings TARGET)
 			-Wformat-truncation=2				# Warn when the output of sprintf/... might be truncated.
 		)
 
-		list(APPEND CXX_WARNINGS
+		list(APPEND cxx_warnings
 			# (Type) conversion
 			-Wuseless-cast						# Warn about casting to the same type.
 		)
 	elseif(BOB_COMPILER_CLANG)
-		list(APPEND WARNINGS
+		list(APPEND warnings
 			# (Type) conversion
 			-Wshift-sign-overflow				# Warn about left shifting a 1 into the sign bit.
-			-Wzero-as-null-pointer-constant		# Warn about using 0 as a null pointer.
 			# Misc
 			-Wshadow-all						# Additional shadowing checks.
 			-Wconditional-uninitialized			# Warn about variables which might be uninitialized.
@@ -147,8 +150,8 @@ function(bob_configure_compiler_warnings TARGET)
 			-Wformat-type-confusion				# Warn when an argument does match the format specified type.
 		)
 
-		if (BOB_CLANG_WARN_EVERYTHING)
-			list(APPEND WARNINGS
+		if(BOB_CLANG_WARN_EVERYTHING)
+			list(APPEND warnings
 				-Weverything					# Enable all diagnostic warnings.
 			)
 		endif()
@@ -157,17 +160,17 @@ function(bob_configure_compiler_warnings TARGET)
 	endif()
 
 	# Merge the lists into 2: one for C and one for C++
-	list(APPEND C_WARNINGS "${WARNINGS}")
-	list(APPEND CXX_WARNINGS "${WARNINGS}")
+	list(APPEND c_warnings "${warnings}")
+	list(APPEND cxx_warnings "${warnings}")
 
-	set(C_WARNINGS_FILTERED "")
-	_filter_compiler_flags(C "${C_WARNINGS}" C_WARNINGS_FILTERED)
-	set(CXX_WARNINGS_FILTERED "")
-	_filter_compiler_flags(CXX "${CXX_WARNINGS}" CXX_WARNINGS_FILTERED)
+	set(c_warnings_filtered "")
+	_filter_compiler_flags(C "${c_warnings}" c_warnings_filtered)
+	set(cxx_warnings_filtered "")
+	_filter_compiler_flags(CXX "${cxx_warnings}" cxx_warnings_filtered)
 
 	target_compile_options(${TARGET}
 		PRIVATE
-			$<$<COMPILE_LANGUAGE:C>:${C_WARNINGS_FILTERED}>
-			$<$<COMPILE_LANGUAGE:CXX>:${CXX_WARNINGS_FILTERED}>
+			$<$<COMPILE_LANGUAGE:C>:${c_warnings_filtered}>
+			$<$<COMPILE_LANGUAGE:CXX>:${cxx_warnings_filtered}>
 	)
 endfunction()
