@@ -96,6 +96,7 @@ include(bob_firmware_image)
 include(bob_sanitizers)
 include(bob_clang_tidy)
 include(bob_cppcheck)
+include(bob_flawfinder)
 include(bob_coverage)
 
 #
@@ -227,6 +228,7 @@ endfunction()
 #     [ENABLE_STRICT_WARNINGS <ON|OFF>]
 #     [ENABLE_CLANG_TIDY <ON|OFF>]
 #     [ENABLE_CPPCHECK <ON|OFF>]
+#     [ENABLE_FLAWFINDER <ON|OFF>]
 #     [ENABLE_ADDRESS_SANITIZER <ON|OFF>]
 #     [ENABLE_LEAK_SANITIZER <ON|OFF>]
 #     [ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER <ON|OFF>]
@@ -241,6 +243,7 @@ endfunction()
 #   ENABLE_STRICT_WARNINGS: Enable strict compiler warnings for this target.
 #   ENABLE_CLANG_TIDY: Enable `clang-tidy` for this target.
 #   ENABLE_CPPCHECK: Enable `cppcheck` for this target.
+#   ENABLE_FLAWFINDER: Enable `flawfinder` for this target.
 #   ENABLE_ADDRESS_SANITIZER: Enable the address sanitizer for this target.
 #   ENABLE_LEAK_SANITIZER: Enable the leak sanitizer for this target.
 #   ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER: Enable the undefined behaviour sanitizer for this target.
@@ -258,6 +261,7 @@ function(bob_configure_target TARGET)
 		# Static analysis options
 		ENABLE_CLANG_TIDY
 		ENABLE_CPPCHECK
+		ENABLE_FLAWFINDER
 	)
 	cmake_parse_arguments(PARSE_ARGV 1 arg
 		"" "${parse_one_value_options}" ""
@@ -285,6 +289,11 @@ function(bob_configure_target TARGET)
 	bob_debug("ENABLE_CPPCHECK: ${arg_ENABLE_CPPCHECK}")
 	if(arg_ENABLE_CPPCHECK)
 		bob_configure_cppcheck(${TARGET})
+	endif()
+
+	bob_debug("ENABLE_FLAWFINDER: ${arg_ENABLE_FLAWFINDER}")
+	if(arg_ENABLE_FLAWFINDER)
+		bob_configure_flawfinder(${TARGET})
 	endif()
 
 	if(arg_ENABLE_ADDRESS_SANITIZER OR arg_ENABLE_LEAK_SANITIZER
