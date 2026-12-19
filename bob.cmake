@@ -248,8 +248,19 @@ function(bob_configure_target TARGET)
 		)
 	endif()
 
+	#
+	# Link the generated headers. For interface targets the include path has
+	# to propagate to the consumers, hence the scope differs.
+	#
+
+	get_target_property(target_type ${TARGET} TYPE)
+	if(target_type STREQUAL "INTERFACE_LIBRARY")
+		set(headers_scope INTERFACE)
+	else()
+		set(headers_scope PRIVATE)
+	endif()
 	target_link_libraries(${TARGET}
-		PRIVATE
+		${headers_scope}
 			$<BUILD_INTERFACE:bob::headers>
 	)
 endfunction()

@@ -62,6 +62,16 @@ function(bob_configure_compiler_warnings TARGET)
 		bob_error("target `${TARGET}` does not exist.")
 	endif()
 
+	#
+	# Warning flags must not leak to the consumers of an interface target.
+	#
+
+	get_target_property(target_type ${TARGET} TYPE)
+	if(target_type STREQUAL "INTERFACE_LIBRARY")
+		bob_info("skipping compiler warnings for interface target '${TARGET}'.")
+		return()
+	endif()
+
 	set(warnings "")
 	set(c_warnings "")
 	set(cxx_warnings "")

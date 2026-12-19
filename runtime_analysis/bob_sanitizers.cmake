@@ -75,6 +75,13 @@ function(bob_configure_sanitizers TARGET)
 		bob_error("target `${TARGET}` does not exist.")
 	endif()
 
+	# Nothing to do for interface targets, we need an executable target to instrument.
+	get_target_property(target_type ${TARGET} TYPE)
+	if(target_type STREQUAL "INTERFACE_LIBRARY")
+		bob_info("skipping sanitizers for interface target '${TARGET}'.")
+		return()
+	endif()
+
 	#
 	# Determine requested sanitizers
 	#
