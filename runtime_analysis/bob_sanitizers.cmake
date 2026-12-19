@@ -82,6 +82,11 @@ function(bob_configure_sanitizers TARGET)
 		return()
 	endif()
 
+	if(BOB_COVERAGE)
+		bob_info("sanitizers are disabled due to code coverage being enabled.")
+		return()
+	endif()
+
 	#
 	# Determine requested sanitizers
 	#
@@ -117,19 +122,12 @@ function(bob_configure_sanitizers TARGET)
 		bob_error("ThreadSanitizer cannot be combined with AddressSanitizer or LeakSanitizer")
 	endif()
 
-	#
-	# Update compiler options for this target, unless code coverage is enabled.
-	# Code coverage has its own set of compiler options.
-	#
-
-	if(NOT BOB_COVERAGE)
-		target_compile_options(${TARGET}
-			PRIVATE
-				-O1						# Recommended for "reasonable performance"
-				-fno-omit-frame-pointer	# For better stack traces
-				-g						# For file names and line numbers
-		)
-	endif()
+	target_compile_options(${TARGET}
+		PRIVATE
+			-O1						# Recommended for "reasonable performance"
+			-fno-omit-frame-pointer	# For better stack traces
+			-g						# For file names and line numbers
+	)
 
 	string(JOIN "," sanitizers_flags ${sanitizers})
 	target_compile_options(${TARGET}
