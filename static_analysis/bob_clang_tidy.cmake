@@ -14,55 +14,6 @@
 option(BOB_CLANG_TIDY "Enable `clang-tidy`" On)
 
 #
-# _collect_files(<TARGET> <PROPERTY> <OUTPUT>)
-#
-# Append the files of the given target `<PROPERTY>` to `<OUTPUT>`, converted
-# to absolute paths.
-#
-function(_collect_files TARGET PROPERTY_NAME OUTPUT)
-	get_target_property(files ${TARGET} ${PROPERTY_NAME})
-	if(files)
-		foreach(FILE_PATH IN LISTS files)
-			get_filename_component(FILE_PATH "${FILE_PATH}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-			list(APPEND COLLECTED "${COLLECTED}" "${FILE_PATH}")
-		endforeach()
-	endif()
-	set(${OUTPUT} "${COLLECTED}" PARENT_SCOPE)
-endfunction()
-
-#
-# _collect_target_files(<TARGET> <OUTPUT>)
-#
-# Collect all files to run through `clang-tidy` for the given `<TARGET>`.
-#
-function(_collect_target_files TARGET OUTPUT)
-	set(files "")
-	foreach(PROP IN ITEMS SOURCES INTERFACE_SOURCES HEADERS)
-		_collect_files(${TARGET} ${PROP} collected)
-		list(APPEND files ${collected})
-	endforeach()
-
-	set(set_names "")
-	foreach(PROP IN ITEMS HEADER_SETS INTERFACE_HEADER_SETS)
-		get_target_property(PROP_VALUE ${TARGET} ${PROP})
-		if(PROP_VALUE)
-			list(APPEND set_names ${PROP_VALUE})
-		endif()
-	endforeach()
-	list(REMOVE_DUPLICATES set_names)
-
-	foreach(SET_NAME IN LISTS set_names)
-		_collect_files(${TARGET} "HEADER_SET_${SET_NAME}" collected)
-		list(APPEND files ${collected})
-	endforeach()
-
-	list(FILTER files INCLUDE REGEX "\\.(c|cc|cpp|h|hpp)$")
-	list(REMOVE_DUPLICATES files)
-
-	set(${OUTPUT} "${files}" PARENT_SCOPE)
-endfunction()
-
-#
 # bob_configure_clang_tidy(<TARGET>)
 #
 # Create a custom target for running `clang-tidy` on the specified target.
