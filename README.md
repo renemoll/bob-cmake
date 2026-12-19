@@ -32,6 +32,7 @@ bob_configure_target(<TARGET>
     [ENABLE_STRICT_WARNINGS <ON|OFF>]
     [ENABLE_CLANG_TIDY <ON|OFF>]
     [ENABLE_CPPCHECK <ON|OFF>]
+    [ENABLE_FLAWFINDER <ON|OFF>]
     [ENABLE_ADDRESS_SANITIZER <ON|OFF>]
     [ENABLE_LEAK_SANITIZER <ON|OFF>]
     [ENABLE_UNDEFINED_BEHAVIOUR_SANITIZER <ON|OFF>]
@@ -42,6 +43,7 @@ Do note that there are several global options that can affect the behaviour of `
 
 - `BOB_CPPCHECK` (default: `On`) - Enable/disable using `cppcheck` for static analysis.
 - `BOB_CLANG_TIDY` (default: `On`) - Enable/disable using `clang-tidy` for static analysis.
+- `BOB_FLAWFINDER` (default: `On`) - Enable/disable using `flawfinder` for static analysis.
 - `BOB_CLANG_WARN_EVERYTHING` (default: `Off`) - Enable/disable including `-Weverything` for Clang.
 - `BOB_STRICT_WARNINGS` (default: `On`) - Enable/disable strict compiler warnings.
 - `BOB_COVERAGE` (default: `Off`) - Enable/disable code coverage generation.
@@ -61,3 +63,8 @@ This project uses `cmake-lint` for linting, run:
 ```bash
 cmake-lint */*.cmake *.cmake
 ```
+
+
+## Future
+
+ - cross-compile support with Clang
