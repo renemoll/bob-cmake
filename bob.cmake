@@ -306,6 +306,8 @@ function(bob_configure_target TARGET)
 		)
 	endif()
 
+	bob_configure_coverage(${TARGET})
+
 	#
 	# Link the generated headers. For interface targets the include path has
 	# to propagate to the consumers, hence the scope differs.

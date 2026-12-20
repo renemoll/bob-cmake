@@ -12,7 +12,10 @@
 #
 # To generate a report:
 # 1. Enable BOB_COVERAGE
-# 2. Call `bob_generate_coverage_report` with a unit-test runner.
+# 2. Configure targets with `bob_configure_target` — this applies the
+#    instrumentation to those targets only, leaving other (third-party)
+#    targets untouched.
+# 3. Call `bob_generate_coverage_report` with a unit-test runner.
 #
 
 #
@@ -39,14 +42,14 @@ if(BOB_COVERAGE)
 			bob_error("llvm-cov not found, cannot generate coverage report")
 		endif()
 
-		add_compile_options(
+		set(BOB_COVERAGE_COMPILE_OPTIONS
 			-O0							# Disable optimizations when generating test-coverage
 			-fno-elide-constructors
 			-fprofile-instr-generate	# Instrument code to collect execution counts (default.profraw)
 			-fcoverage-mapping			# Generate coverage mapping to enable code coverage analysis
 			-fcoverage-mcdc				# Modified Condition/Decision Coverage (MC/DC)
 		)
-		add_link_options(
+		set(BOB_COVERAGE_LINK_OPTIONS
 			-fprofile-instr-generate	# Instrument code to collect execution counts (default.profraw)
 			-fcoverage-mapping			# Generate coverage mapping to enable code coverage analysis
 		)
@@ -62,7 +65,7 @@ if(BOB_COVERAGE)
 			bob_error("gcovr not found, cannot generate coverage report")
 		endif()
 
-		add_compile_options(
+		set(BOB_COVERAGE_COMPILE_OPTIONS
 			-O0							# Disable optimizations when generating test-coverage
 			-fno-elide-constructors
 			--coverage					# Synonym for -fprofile-arcs -ftest-coverage & -lgcov
@@ -70,13 +73,46 @@ if(BOB_COVERAGE)
 			# -ftest-coverage			# Produce gcov notes files (*.gcno)
 			-fprofile-abs-path			# Use absolute instead of relative paths
 		)
-		add_link_options(
+		set(BOB_COVERAGE_LINK_OPTIONS
 			--coverage
 		)
 	else()
 		bob_error("unsupported compiler")
 	endif()
 endif()
+
+#
+# bob_configure_coverage(<TARGET>)
+#
+# Apply code coverage instrumentation to the given `<TARGET>`.
+#
+function(bob_configure_coverage TARGET)
+	if(NOT BOB_COVERAGE)
+		return()
+	endif()
+
+	if(NOT TARGET ${TARGET})
+		bob_error("target `${TARGET}` does not exist.")
+	endif()
+
+	get_target_property(target_type ${TARGET} TYPE)
+	if(target_type STREQUAL "INTERFACE_LIBRARY")
+		return()
+	endif()
+
+	target_compile_options(${TARGET}
+		PRIVATE
+			${BOB_COVERAGE_COMPILE_OPTIONS}
+	)
+
+	# Static libraries are archived, not linked; their link options are ignored.
+	if(NOT target_type STREQUAL "STATIC_LIBRARY")
+		target_link_options(${TARGET}
+			PRIVATE
+				${BOB_COVERAGE_LINK_OPTIONS}
+		)
+	endif()
+endfunction()
 
 #
 # bob_generate_coverage_report(
