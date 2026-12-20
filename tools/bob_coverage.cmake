@@ -101,7 +101,7 @@ endfunction()
 
 #
 # bob_generate_coverage_report(
-#     TARGET <TARGET>
+#     TARGET_NAME <TARGET>
 #     RUNNER <RUNNER>)
 #
 # Generate a coverage report.
