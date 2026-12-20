@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: CC0-1.0
  */
 
-#include <string_view>
+#ifndef BOB_CONFIG_OPTIONS_HPP
+#define BOB_CONFIG_OPTIONS_HPP
 
 namespace @PROJECT_NAME@::config {
 #cmakedefine01 BOB_COMPILER_CLANG
@@ -12,3 +13,5 @@ namespace @PROJECT_NAME@::config {
 inline constexpr bool compiler_clang = BOB_COMPILER_CLANG;
 inline constexpr bool compiler_gcc = BOB_COMPILER_GCC;
 }
+
+#endif // BOB_CONFIG_OPTIONS_HPP
