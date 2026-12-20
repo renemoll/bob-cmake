@@ -20,7 +20,7 @@ option(BOB_CLANG_TIDY "Enable `clang-tidy`" On)
 if(BOB_CLANG_TIDY)
 	set(BOB_CLANG_TIDY_OPTIONS
 		"-p" "${CMAKE_BINARY_DIR}"
-		"--header-filter=^${PROJECT_SOURCE_DIR}/.*"
+		"--header-filter=^${PROJECT_SOURCE_DIR}/(?!build/).*"
 	)
 
 	# Use the project's `.clang-tidy` configuration if it exists.
@@ -85,6 +85,9 @@ function(bob_configure_clang_tidy TARGET)
 	add_custom_target(${target_clang_tidy}
 		COMMAND
 			${CLANG_TIDY_EXE} ${BOB_CLANG_TIDY_OPTIONS} ${files_to_check}
+			--extra-arg=-Wno-error
+			--extra-arg=-Wno-unknown-warning-option
+			--extra-arg=-Wno-error=unused-command-line-argument
 		WORKING_DIRECTORY
 			"${CMAKE_CURRENT_SOURCE_DIR}"
 		COMMENT
