@@ -24,23 +24,15 @@
 
 option(BOB_COVERAGE "Enable code coverage target creation" Off)
 
+#
+# Local variables
+#
+
 if(BOB_COVERAGE)
 	if(BOB_COMPILER_CLANG)
 		#
 		# Following the instructions from: https://clang.llvm.org/docs/SourceBasedCodeCoverage.html
 		#
-
-		bob_info("generating llvm coverage report.")
-
-		find_program(LLVM_PROFDATA_EXE NAMES llvm-profdata)
-		if(NOT LLVM_PROFDATA_EXE)
-			bob_error("llvm-profdata not found, cannot generate coverage report")
-		endif()
-
-		find_program(LLVM_COV_EXE NAMES llvm-cov)
-		if(NOT LLVM_COV_EXE)
-			bob_error("llvm-cov not found, cannot generate coverage report")
-		endif()
 
 		set(BOB_COVERAGE_COMPILE_OPTIONS
 			-O0							# Disable optimizations when generating test-coverage
@@ -57,13 +49,6 @@ if(BOB_COVERAGE)
 		#
 		# Based on: https://gcovr.com/en/stable/guide/compiling.html
 		#
-
-		bob_info("generating gcov coverage report.")
-
-		find_program(GCOVR_EXE NAMES gcovr)
-		if(NOT GCOVR_EXE)
-			bob_error("gcovr not found, cannot generate coverage report")
-		endif()
 
 		set(BOB_COVERAGE_COMPILE_OPTIONS
 			-O0							# Disable optimizations when generating test-coverage
@@ -149,6 +134,18 @@ function(bob_generate_coverage_report)
 	bob_info("generating coverage report in: ${output_folder}")
 
 	if(BOB_COMPILER_CLANG)
+		bob_info("generating llvm coverage report.")
+
+		find_program(LLVM_PROFDATA_EXE NAMES llvm-profdata)
+		if(NOT LLVM_PROFDATA_EXE)
+			bob_error("llvm-profdata not found, cannot generate coverage report")
+		endif()
+
+		find_program(LLVM_COV_EXE NAMES llvm-cov)
+		if(NOT LLVM_COV_EXE)
+			bob_error("llvm-cov not found, cannot generate coverage report")
+		endif()
+
 		add_custom_target(${arg_TARGET_NAME}
 			COMMAND ${CMAKE_COMMAND} -E env LLVM_PROFILE_FILE="${arg_TARGET_NAME}.profraw" $<TARGET_FILE:${arg_RUNNER}>
 			COMMAND ${CMAKE_COMMAND} -E make_directory ${output_folder}
@@ -177,6 +174,13 @@ function(bob_generate_coverage_report)
 			COMMENT "Generating coverage report for ${arg_RUNNER}"
 		)
 	elseif(BOB_COMPILER_GCC)
+		bob_info("generating gcov coverage report.")
+
+		find_program(GCOVR_EXE NAMES gcovr)
+		if(NOT GCOVR_EXE)
+			bob_error("gcovr not found, cannot generate coverage report")
+		endif()
+
 		add_custom_target(${arg_TARGET_NAME}
 			COMMAND ${arg_RUNNER}
 			COMMAND ${CMAKE_COMMAND} -E make_directory ${output_folder}

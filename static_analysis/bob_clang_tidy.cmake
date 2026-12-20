@@ -14,6 +14,41 @@
 option(BOB_CLANG_TIDY "Enable `clang-tidy`" On)
 
 #
+# Local variables
+#
+
+if(BOB_CLANG_TIDY)
+	set(BOB_CLANG_TIDY_OPTIONS
+		"-p" "${CMAKE_BINARY_DIR}"
+		"--header-filter=^${PROJECT_SOURCE_DIR}/.*"
+	)
+
+	# Use the project's `.clang-tidy` configuration if it exists.
+	if(EXISTS "${PROJECT_SOURCE_DIR}/.clang-tidy")
+		list(APPEND BOB_CLANG_TIDY_OPTIONS
+			"--config-file=${PROJECT_SOURCE_DIR}/.clang-tidy"
+		)
+	endif()
+
+	if(CMAKE_CROSSCOMPILING)
+		# Cross-compilation requires additional arguments for clang-tidy.
+		if(NOT CMAKE_SYSROOT OR NOT ARMGCC_INCLUDE_DIR OR NOT ARMGCC_MULTILIB_INCLUDE_DIR)
+			bob_error("cross-compiling with `clang-tidy` requires `CMAKE_SYSROOT`, `ARMGCC_INCLUDE_DIR` "
+				"and `ARMGCC_MULTILIB_INCLUDE_DIR` to be set.")
+		endif()
+
+		list(APPEND BOB_CLANG_TIDY_OPTIONS
+			"--extra-arg-before=--target=arm-none-eabi"
+			"--extra-arg=--sysroot=${CMAKE_SYSROOT}"
+			"--extra-arg=-stdlib=libstdc++"
+			"--extra-arg=-isystem${ARMGCC_INCLUDE_DIR}"
+			"--extra-arg=-isystem${ARMGCC_MULTILIB_INCLUDE_DIR}"
+		)
+	endif()
+
+endif()
+
+#
 # bob_configure_clang_tidy(<TARGET>)
 #
 # Create a custom target for running `clang-tidy` on the specified target.
@@ -41,53 +76,15 @@ function(bob_configure_clang_tidy TARGET)
 		bob_error("a target named `${target_clang_tidy}` already exists, choose a unique target name.")
 	endif()
 
-	#
-	# Collect the files to check.
-	#
-
 	_collect_target_files(${TARGET} files_to_check)
 	if(NOT files_to_check)
 		bob_info("no C/C++ files found for target `${TARGET}`, skipping `clang-tidy`.")
 		return()
 	endif()
 
-	#
-	# Base arguments.
-	#
-
-	set(options
-		"-p" "${CMAKE_BINARY_DIR}"
-		"--header-filter=^${PROJECT_SOURCE_DIR}/.*"
-	)
-
-	# Use the project's `.clang-tidy` configuration if it exists.
-	if(EXISTS "${PROJECT_SOURCE_DIR}/.clang-tidy")
-		list(APPEND options
-			"--config-file=${PROJECT_SOURCE_DIR}/.clang-tidy"
-		)
-	endif()
-
-	if(CMAKE_CROSSCOMPILING)
-		#
-		# Cross-compilation requires additional arguments for clang-tidy.
-		#
-		if(NOT CMAKE_SYSROOT OR NOT ARMGCC_INCLUDE_DIR OR NOT ARMGCC_MULTILIB_INCLUDE_DIR)
-			bob_error("cross-compiling with `clang-tidy` requires `CMAKE_SYSROOT`, `ARMGCC_INCLUDE_DIR` "
-				"and `ARMGCC_MULTILIB_INCLUDE_DIR` to be set.")
-		endif()
-
-		list(APPEND options
-			"--extra-arg-before=--target=arm-none-eabi"
-			"--extra-arg=--sysroot=${CMAKE_SYSROOT}"
-			"--extra-arg=-stdlib=libstdc++"
-			"--extra-arg=-isystem${ARMGCC_INCLUDE_DIR}"
-			"--extra-arg=-isystem${ARMGCC_MULTILIB_INCLUDE_DIR}"
-		)
-	endif()
-
 	add_custom_target(${target_clang_tidy}
 		COMMAND
-			${CLANG_TIDY_EXE} ${options} ${files_to_check}
+			${CLANG_TIDY_EXE} ${BOB_CLANG_TIDY_OPTIONS} ${files_to_check}
 		WORKING_DIRECTORY
 			"${CMAKE_CURRENT_SOURCE_DIR}"
 		COMMENT

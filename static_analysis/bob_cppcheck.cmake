@@ -14,6 +14,27 @@
 option(BOB_CPPCHECK "Enable `cppcheck`" On)
 
 #
+# Local variables
+#
+
+if(BOB_CPPCHECK)
+	set(BOB_CPPCHECK_OPTIONS
+		"--enable=all"
+		"--force"
+		"--library=gnu"
+		"-i${CMAKE_BINARY_DIR}"
+		"--inline-suppr"
+	)
+
+	# Use the project's `.cppcheck_suppressions` configuration if it exists.
+	if(EXISTS "${PROJECT_SOURCE_DIR}/.cppcheck_suppressions")
+		list(APPEND BOB_CPPCHECK_OPTIONS
+			"--suppressions-list=${PROJECT_SOURCE_DIR}/.cppcheck_suppressions"
+		)
+	endif()
+endif()
+
+#
 # bob_configure_cppcheck(<TARGET>)
 #
 # Create a custom target for running `cppcheck` on the specified target.
@@ -58,25 +79,6 @@ function(bob_configure_cppcheck TARGET)
 	endforeach()
 
 	#
-	# Base arguments.
-	#
-
-	set(options
-		"--enable=all"
-		"--force"
-		"--library=gnu"
-		"-i${CMAKE_BINARY_DIR}"
-		"--inline-suppr"
-	)
-
-	# Use the project's `.cppcheck_suppressions` configuration if it exists.
-	if(EXISTS "${PROJECT_SOURCE_DIR}/.cppcheck_suppressions")
-		list(APPEND options
-			"--suppressions-list=${PROJECT_SOURCE_DIR}/.cppcheck_suppressions"
-		)
-	endif()
-
-	#
 	# Use the language standards as configured for the project.
 	#
 
@@ -93,10 +95,10 @@ function(bob_configure_cppcheck TARGET)
 	# Note: we MAY require two separate commands, depending on the files used.
 	set(commands "")
 	if(c_files)
-		list(APPEND commands COMMAND ${CPPCHECK_EXE} ${options} ${c_std} ${c_files})
+		list(APPEND commands COMMAND ${CPPCHECK_EXE} ${BOB_CPPCHECK_OPTIONS} ${c_std} ${c_files})
 	endif()
 	if(cxx_files)
-		list(APPEND commands COMMAND ${CPPCHECK_EXE} ${options} ${cxx_std} ${cxx_files})
+		list(APPEND commands COMMAND ${CPPCHECK_EXE} ${BOB_CPPCHECK_OPTIONS} ${cxx_std} ${cxx_files})
 	endif()
 
 	add_custom_target(${target_cppcheck}

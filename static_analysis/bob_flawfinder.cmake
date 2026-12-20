@@ -36,10 +36,6 @@ function(bob_configure_flawfinder TARGET)
 		bob_error("a target named `${target_flawfinder}` already exists, choose a unique target name.")
 	endif()
 
-	#
-	# Collect the files to check.
-	#
-
 	_collect_target_files(${TARGET} files_to_check)
 	if(NOT files_to_check)
 		bob_info("no C/C++ files found for target `${TARGET}`, skipping `flawfinder`.")
