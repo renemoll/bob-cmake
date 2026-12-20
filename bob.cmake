@@ -130,11 +130,12 @@ target_include_directories(bob_generated_headers
 # to absolute paths.
 #
 function(_collect_files TARGET PROPERTY_NAME OUTPUT)
+	set(COLLECTED "")
 	get_target_property(files ${TARGET} ${PROPERTY_NAME})
 	if(files)
 		foreach(FILE_PATH IN LISTS files)
 			get_filename_component(FILE_PATH "${FILE_PATH}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-			list(APPEND COLLECTED "${COLLECTED}" "${FILE_PATH}")
+			list(APPEND COLLECTED "${FILE_PATH}")
 		endforeach()
 	endif()
 	set(${OUTPUT} "${COLLECTED}" PARENT_SCOPE)
