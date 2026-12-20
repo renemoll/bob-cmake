@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: CC0-1.0
  */
 
+#ifndef BOB_VERSION_HPP
+#define BOB_VERSION_HPP
+
 #include <string_view>
 
 namespace @PROJECT_NAME@::version {
@@ -12,3 +15,5 @@ inline constexpr int major = @PROJECT_VERSION_MAJOR@;
 inline constexpr int minor = @PROJECT_VERSION_MINOR@;
 inline constexpr int patch = @PROJECT_VERSION_PATCH@;
 }
+
+#endif // BOB_VERSION_HPP
