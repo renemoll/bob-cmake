@@ -62,6 +62,8 @@ function(bob_configure_clang_tidy TARGET)
 	endif()
 
 	if(BOB_COVERAGE AND BOB_COMPILER_GCC)
+		# Disabling clang-tidy during GCC code coverage run as GCC uses specific
+		# flags that are incompatible with clang.
 		bob_info("disabling `clang-tidy` due to GCC code coverage generation.")
 		return()
 	endif()
